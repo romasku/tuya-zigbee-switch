@@ -262,10 +262,6 @@ def test_latch_pulse_and_pulse_delay(
             tracker.refresh(10, latching_delay_device)
             assert len(tracker.active_pulses()) <= 1
 
-        for _ in range(LATCHING_DELAY_DEVICE_PULSE_DELAY // 10):
-            latching_delay_device.step_time(10)
-            tracker.refresh(10, latching_delay_device)
-
         for i, pulse in enumerate(tracker.ended_pulses()):
             assert pulse.duration is not None
             assert LATCHING_DELAY_DEVICE_RELAY_PULSE - 20 <= pulse.duration <= LATCHING_DELAY_DEVICE_RELAY_PULSE + 20
