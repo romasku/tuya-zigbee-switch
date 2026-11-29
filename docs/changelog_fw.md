@@ -58,8 +58,7 @@ Please describe what you are working on, under ## Upcoming
   - **Cover position lost after power outage**: `motor_position` was only saved when a
     Zigbee attribute was written, so after a reboot the tracker reverted to a stale value
     (often 50%) and open/close no longer reached the physical end stops. Position is now
-    persisted on every stop, and a mid-move power loss marks the tracker untrusted so the
-    next open/close re-homes with a full travel-time run.
+    persisted on every clean stop.
 - **New**
   - SONOFF ZBMINIL2 version updates broken?
 
