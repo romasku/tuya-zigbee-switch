@@ -104,6 +104,8 @@ uint16_t cover_to_motor_position(zigbee_cover_cluster *cluster, uint8_t cover_po
     return closed_deadzone_bp + (cover_pos * effective_bp) / 100;
 }
 
+void cover_cluster_store_attrs_to_nv(zigbee_cover_cluster *cluster);
+
 void cover_update_position(zigbee_cover_cluster *cluster) {
     if (cluster->moving == ZCL_ATTR_WINDOW_COVERING_MOVING_STOPPED) {
         return;
@@ -145,6 +147,20 @@ void cover_update_position(zigbee_cover_cluster *cluster) {
 void cover_cancel_movement_tasks(zigbee_cover_cluster *cluster) {
     hal_tasks_unschedule(&cluster->stop_task);
     hal_tasks_unschedule(&cluster->update_task);
+}
+
+static void cover_stop_motor(zigbee_cover_cluster *cluster, bool persist) {
+    cover_cancel_movement_tasks(cluster);
+    relay_off(cluster->close_relay);
+    relay_off(cluster->open_relay);
+    cluster->last_switch_time = hal_millis();
+    cluster->moving           = ZCL_ATTR_WINDOW_COVERING_MOVING_STOPPED;
+    if (persist) {
+        cover_cluster_store_attrs_to_nv(cluster);
+    }
+    hal_zigbee_notify_attribute_changed(cluster->endpoint,
+                                        ZCL_CLUSTER_WINDOW_COVERING,
+                                        ZCL_ATTR_WINDOW_COVERING_MOVING);
 }
 
 void cover_schedule_next_update(zigbee_cover_cluster *cluster) {
@@ -220,13 +236,7 @@ void cover_execute_action(zigbee_cover_cluster *cluster, cover_action_t action) 
 
     // Handle the stop case
     if (action == COVER_ACTION_STOP) {
-        relay_off(cluster->close_relay);
-        relay_off(cluster->open_relay);
-        cluster->last_switch_time = hal_millis();
-        cluster->moving           = ZCL_ATTR_WINDOW_COVERING_MOVING_STOPPED;
-        hal_zigbee_notify_attribute_changed(cluster->endpoint,
-                                            ZCL_CLUSTER_WINDOW_COVERING,
-                                            ZCL_ATTR_WINDOW_COVERING_MOVING);
+        cover_stop_motor(cluster, true);
         return;
     }
 
@@ -295,10 +305,11 @@ void cover_execute_action(zigbee_cover_cluster *cluster, cover_action_t action) 
 void cover_auto_stop_handler(void *arg) {
     zigbee_cover_cluster *cluster = (zigbee_cover_cluster *)arg;
 
-    cover_execute_action(cluster, COVER_ACTION_STOP);
+    cover_stop_motor(cluster, false);
 
     // Snap exactly to target
     cluster->motor_position = cluster->target_motor_position;
+    cover_cluster_store_attrs_to_nv(cluster);
 
     uint8_t new_cover_pos = motor_to_cover_position(cluster);
     if (new_cover_pos != cluster->position) {
