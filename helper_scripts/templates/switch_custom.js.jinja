@@ -212,7 +212,9 @@ const romasku = {
                 const parts = value.slice(0, -1).split(';');  // Drop last ;
                 if (parts.length < 2) throw new Error("Model and/or manufacturer missing");
                 for (const part of parts.slice(2)) {
-                    if (part.startsWith('LP')) {
+                    if (part == 'SLP') {
+                        continue;
+                    } else if (part.startsWith('LP')) {
                         continue;
                     } else if (part.startsWith('PD')) {
                         continue;

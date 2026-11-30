@@ -292,6 +292,8 @@ for config in CONFIGS:
     cover_cnt = 0
     has_dedicated_net_led = False
     for peripheral in peripherals:
+        if peripheral == "SLP":
+            continue
         if peripheral == "M":
             continue
         if peripheral[:2] == "LP":
