@@ -149,6 +149,20 @@ void cover_cancel_movement_tasks(zigbee_cover_cluster *cluster) {
     hal_tasks_unschedule(&cluster->update_task);
 }
 
+static void cover_stop_motor(zigbee_cover_cluster *cluster, bool persist) {
+    cover_cancel_movement_tasks(cluster);
+    relay_off(cluster->close_relay);
+    relay_off(cluster->open_relay);
+    cluster->last_switch_time = hal_millis();
+    cluster->moving           = ZCL_ATTR_WINDOW_COVERING_MOVING_STOPPED;
+    if (persist) {
+        cover_cluster_store_attrs_to_nv(cluster);
+    }
+    hal_zigbee_notify_attribute_changed(cluster->endpoint,
+                                        ZCL_CLUSTER_WINDOW_COVERING,
+                                        ZCL_ATTR_WINDOW_COVERING_MOVING);
+}
+
 void cover_schedule_next_update(zigbee_cover_cluster *cluster) {
     // Update position every 1% of travel, but not more often than every 100ms.
     uint32_t update_interval_ms = cover_travel_time(cluster, cluster->moving) / 100;
@@ -222,14 +236,7 @@ void cover_execute_action(zigbee_cover_cluster *cluster, cover_action_t action) 
 
     // Handle the stop case
     if (action == COVER_ACTION_STOP) {
-        relay_off(cluster->close_relay);
-        relay_off(cluster->open_relay);
-        cluster->last_switch_time = hal_millis();
-        cluster->moving           = ZCL_ATTR_WINDOW_COVERING_MOVING_STOPPED;
-        cover_cluster_store_attrs_to_nv(cluster);
-        hal_zigbee_notify_attribute_changed(cluster->endpoint,
-                                            ZCL_CLUSTER_WINDOW_COVERING,
-                                            ZCL_ATTR_WINDOW_COVERING_MOVING);
+        cover_stop_motor(cluster, true);
         return;
     }
 
@@ -298,7 +305,7 @@ void cover_execute_action(zigbee_cover_cluster *cluster, cover_action_t action) 
 void cover_auto_stop_handler(void *arg) {
     zigbee_cover_cluster *cluster = (zigbee_cover_cluster *)arg;
 
-    cover_execute_action(cluster, COVER_ACTION_STOP);
+    cover_stop_motor(cluster, false);
 
     // Snap exactly to target
     cluster->motor_position = cluster->target_motor_position;
