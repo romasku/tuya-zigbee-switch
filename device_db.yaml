@@ -3962,7 +3962,7 @@ REMOTE_TUYA_TS0044_2:
   build: yes
   status: mostly_supported
   info: Reset button not mapped yet
-  threads: https://github.com/romasku/tuya-zigbee-switch/issues/171
+  threads: https://github.com/romasku/tuya-zigbee-switch/pull/573
   store: null
 REMOTE_TUYA_TLSR82XX_2GANG:
   human_name: Tuya 2-button remote
