@@ -22,7 +22,7 @@ static uint8_t pulse_queue_count = 0;
 static hal_task_t pulse_delay_task = { 0 };
 static uint8_t    pulse_allowed    = 1;
 
-static void relay_start_latching_pulse(relay_t *relay);
+static void relay_start_latching_pulse(relay_t *relay, uint8_t on);
 static void relay_end_latching_pulse(relay_t *relay);
 
 static uint8_t pulse_queue_push(relay_t *relay, uint8_t on) {
@@ -54,8 +54,7 @@ static void pulse_delay_expired(void *arg) {
 
     if (pulse_queue_count) {
         pulse_t pulse = pulse_queue_pop();
-        pulse.relay->on = pulse.on;
-        relay_start_latching_pulse(pulse.relay);
+        relay_start_latching_pulse(pulse.relay, pulse.on);
     }
 }
 
@@ -66,10 +65,10 @@ static void relay_end_latching_pulse(relay_t *relay) {
     relay->latching_task.arg = NULL;
 }
 
-static void relay_start_latching_pulse(relay_t *relay) {
-    hal_gpio_pin_t pin = relay->on ? relay->pin : relay->off_pin;
-
+static void relay_start_latching_pulse(relay_t *relay, uint8_t on) {
     if (pulse_allowed) {
+        hal_gpio_pin_t pin = on ? relay->pin : relay->off_pin;
+
         // Cancel current pulse
         if (relay->latching_task.arg) {
             relay_end_latching_pulse(relay);
@@ -88,7 +87,7 @@ static void relay_start_latching_pulse(relay_t *relay) {
         }
     } else {
         printf("relay_start_latching_pulse: pulse is not allowed\r\n");
-        pulse_queue_push(relay, relay->on);
+        pulse_queue_push(relay, on);
     }
 }
 
@@ -120,7 +119,7 @@ void relay_on(relay_t *relay) {
         hal_gpio_write(relay->pin, relay->on_high);
     } else {
         // Bi-stable relay
-        relay_start_latching_pulse(relay);
+        relay_start_latching_pulse(relay, 1);
     }
 
     if (relay->on_change != NULL) {
@@ -140,7 +139,7 @@ void relay_off(relay_t *relay) {
         hal_gpio_write(relay->pin, !relay->on_high);
     } else {
         // Bi-stable relay
-        relay_start_latching_pulse(relay);
+        relay_start_latching_pulse(relay, 0);
     }
 
     if (relay->on_change != NULL) {
