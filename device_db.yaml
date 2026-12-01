@@ -2024,6 +2024,33 @@ MODULE_SONOFF_ZBMINIL2:
   info: OTA WIP on BoyaMicro variant
   threads: https://github.com/romasku/tuya-zigbee-switch/pull/232
   store: https://sonoff.tech/products/sonoff-zbmini-extreme-zigbee-smart-switch-zbminil2
+MODULE_SONOFF_MINI_DUO_L:
+  human_name: SONOFF MINI DUO-L
+  category: module
+  power: mains
+  neutral: without
+  output: relay_latching
+  device_type: end_device
+  stock_model_name: MINI-ZB2GS-L
+  stock_manufacturer_name: SONOFF
+  stock_converter_manufacturer: SONOFF
+  stock_converter_model: MINI-ZB2GS-L
+  override_z2m_device: null
+  tuya_module: none
+  mcu_family: Silabs
+  mcu: EFR32MG22C224F512GN32
+  config_str: sonoff;MINI-ZB2GS-L-custom;BA6u;LC5i;SA0d;RD1D0;SA3d;RA5A4;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: null
+  stock_image_type: null
+  firmware_image_type: 47119
+  build: yes
+  status: mostly_supported
+  info: OTA WIP on BoyaMicro variant
+  threads: https://github.com/romasku/tuya-zigbee-switch/pull/232
+  store: https://sonoff.tech/products/sonoff-mini-duo-l-2-gang-zigbee-smart-switch-mini-zb2gs-l
 MODULE_TLED_TS0001:
   human_name: T-LED 1-gang
   category: module
