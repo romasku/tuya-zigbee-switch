@@ -6356,8 +6356,8 @@ SWITCH_TUYA_TS0011_9HPXG80K:
   stock_image_type: 54179
   firmware_image_type: 45600
   build: yes
-  status: in_progress
-  info: New port, needs testing
+  status: fully_supported
+  info: Supported
   threads: null
   store: null
 SWITCH_ZEMISMART_1_TS0012:
