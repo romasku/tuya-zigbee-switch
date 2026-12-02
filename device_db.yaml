@@ -1,12 +1,12 @@
 # yaml-language-server: $schema=./device_db.schema.json
 
-# ========== Device database ========== 
-# 
+# ========== Device database ==========
+#
 # Please refer to device_db_explained.md
-# 
+#
 # And use the schema for validation!
 #   (e.g. in VSCode with YAML extension)
-# 
+#
 # Rules:
 # - Follow the format
 # - Fill empty values with null
@@ -399,10 +399,10 @@ MODULE_AVATTO_A_TS0001:
   build: yes
   status: fully_supported
   info: Supported
-  threads: 
+  threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/9
   - https://github.com/romasku/tuya-zigbee-switch/issues/350
-  store: 
+  store:
   - https://www.aliexpress.com/item/1005007247647375.html
   - https://www.aliexpress.com/item/1005006041739970.html
 MODULE_AVATTO_A_TS0002:
@@ -435,10 +435,10 @@ MODULE_AVATTO_A_TS0002:
   build: yes
   status: fully_supported
   info: Supported
-  threads: 
+  threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/9
   - https://github.com/romasku/tuya-zigbee-switch/issues/350
-  store: 
+  store:
   - https://www.aliexpress.com/item/1005007247647375.html
   - https://www.aliexpress.com/item/1005006041739970.html
 MODULE_AVATTO_A_TS0003:
@@ -531,7 +531,7 @@ MODULE_AVATTO_B_TS0003:
   build: yes
   status: fully_supported
   info: Supported
-  threads: 
+  threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/275
   - https://github.com/romasku/tuya-zigbee-switch/issues/316
   store: https://www.aliexpress.com/item/1005006041739970.html
@@ -939,7 +939,7 @@ MODULE_FARYLINK_L_TS0001:
   config_str: qlhs2kqr;TS0001-FL;BB7u;LB1;SC4u;RC2;
   alt_config_str: null
   old_manufacturer_names: null
-  old_zb_models: 
+  old_zb_models:
   - TS0002-FL
   stock_manufacturer_id: 4417
   stock_image_type: 54179
@@ -1356,7 +1356,7 @@ MODULE_HOBEIAN_MINI_TS0001:
   status: fully_supported
   info: Supported
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/347
-  store: 
+  store:
   - https://www.aliexpress.com/item/1005011618936071.html
   - https://www.aliexpress.com/item/1005011567311112.html
 MODULE_HOBEIAN_MINI_TS0002:
@@ -1465,7 +1465,7 @@ MODULE_HOBEIAN_TS0001_2:
   build: yes
   status: fully_supported
   info: Supported
-  threads: 
+  threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/189
   - https://github.com/romasku/tuya-zigbee-switch/issues/289
   store: null
@@ -1576,7 +1576,7 @@ MODULE_IHSENO_TS0001:
   status: fully_supported
   info: Supported
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/105
-  store: 
+  store:
     - https://www.aliexpress.com/item/1005008107698143.html
     - https://www.aliexpress.com/item/1005010559698949.html
 MODULE_IHSENO_TS0002:
@@ -1604,10 +1604,10 @@ MODULE_IHSENO_TS0002:
   build: yes
   status: fully_supported
   info: Supported
-  threads: 
+  threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/105
   - https://github.com/romasku/tuya-zigbee-switch/issues/500
-  store: 
+  store:
     - https://www.aliexpress.com/item/1005008107698143.html
     - https://www.aliexpress.com/item/1005010559698949.html
 MODULE_IHSENO_TS0003:
@@ -1639,7 +1639,7 @@ MODULE_IHSENO_TS0003:
   status: fully_supported
   info: Supported
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/85
-  store: 
+  store:
     - https://www.aliexpress.com/item/1005008107698143.html
     - https://www.aliexpress.com/item/1005010559698949.html
 MODULE_IHSENO_TS0004:
@@ -1669,7 +1669,7 @@ MODULE_IHSENO_TS0004:
   status: fully_supported
   info: Supported
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/105
-  store: 
+  store:
     - https://www.aliexpress.com/item/1005008107698143.html
     - https://www.aliexpress.com/item/1005010559698949.html
 MODULE_IHSENO_A_TS0001:
@@ -1832,7 +1832,7 @@ MODULE_MOES_TS0011:
   firmware_image_type: 43629
   build: yes
   status: mostly_supported
-  info: Buzzer A3, switch + button wired together 
+  info: Buzzer A3, switch + button wired together
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/343
   store: https://moeshouse.com/products/zm-104l-ms-zigbee-module
 MODULE_MOES_ZM4LT1_TS0001:
@@ -2024,6 +2024,33 @@ MODULE_SONOFF_ZBMINIL2:
   info: OTA WIP on BoyaMicro variant
   threads: https://github.com/romasku/tuya-zigbee-switch/pull/232
   store: https://sonoff.tech/products/sonoff-zbmini-extreme-zigbee-smart-switch-zbminil2
+MODULE_SONOFF_MINI_DUO_L:
+  human_name: SONOFF MINI DUO-L
+  category: module
+  power: mains
+  neutral: without
+  output: relay_latching
+  device_type: end_device
+  stock_model_name: MINI-ZB2GS-L
+  stock_manufacturer_name: SONOFF
+  stock_converter_manufacturer: SONOFF
+  stock_converter_model: MINI-ZB2GS-L
+  override_z2m_device: null
+  tuya_module: none
+  mcu_family: Silabs
+  mcu: EFR32MG22C224F512GN32
+  config_str: sonoff;MINI-ZB2GS-L-custom;BA6u;LC5i;SA0d;RD1D0;SA3d;RA5A4;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: null
+  stock_image_type: null
+  firmware_image_type: 47119
+  build: yes
+  status: mostly_supported
+  info: OTA WIP on BoyaMicro variant
+  threads: https://github.com/romasku/tuya-zigbee-switch/pull/576
+  store: https://sonoff.tech/products/sonoff-mini-duo-l-2-gang-zigbee-smart-switch-mini-zb2gs-l
 MODULE_TLED_TS0001:
   human_name: T-LED 1-gang
   category: module
@@ -2204,7 +2231,7 @@ MODULE_TUYA_COMMON_TS0002:
   config_str: zbfya6h0;TS0002-C;BA0u;LC0;SB4u;RC2;SB5u;RC3;
   alt_config_str: null
   old_manufacturer_names: null
-  old_zb_models: 
+  old_zb_models:
   - TS0002-SB
   stock_manufacturer_id: 4417
   stock_image_type: 54179
@@ -3091,7 +3118,7 @@ OUTLET_BSEED_BORUIDAPLS_PM_TS011F:
   config_str: zifx0xoj;TS011F-BD-PM;LC3i;SB7u;RC2;M;
   alt_config_str: null
   old_manufacturer_names: null
-  old_zb_models: 
+  old_zb_models:
   - TS011F-BORUIDAPLS-PM
   stock_manufacturer_id: 4417
   stock_image_type: 54179
@@ -3189,7 +3216,7 @@ OUTLET_BSEED_PM_TS011F_2:
   build: yes
   status: in_progress
   info: Power monitoring not implemented
-  threads: 
+  threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/145
   - https://github.com/romasku/tuya-zigbee-switch/pull/397
   store:
@@ -3516,7 +3543,7 @@ REMOTE_IHSENO_TS0044:
   build: yes
   status: fully_supported
   info: Supported
-  threads: 
+  threads:
    - https://github.com/romasku/tuya-zigbee-switch/issues/171
    - https://github.com/romasku/tuya-zigbee-switch/pull/395
   store:
@@ -3630,7 +3657,7 @@ REMOTE_MOES_SWITCH_A_TS0042:
   build: yes
   status: mostly_supported
   info: Needs testing
-  threads: 
+  threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/370
   - https://github.com/romasku/tuya-zigbee-switch/issues/382
   store: null
@@ -3659,7 +3686,7 @@ REMOTE_MOES_SWITCH_A_TS0043:
   build: yes
   status: mostly_supported
   info: Needs testing
-  threads: 
+  threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/370
   - https://github.com/romasku/tuya-zigbee-switch/issues/382
   store: null
@@ -3688,7 +3715,7 @@ REMOTE_MOES_SWITCH_A_TS0044:
   build: yes
   status: mostly_supported
   info: Needs testing
-  threads: 
+  threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/370
   - https://github.com/romasku/tuya-zigbee-switch/issues/382
   store: null
@@ -4747,7 +4774,7 @@ SWITCH_BSEED_TS0726_4GANG:
   config_str: pzao9ls1;BS4;LC1;SD3u;RA0;ID2;SD7u;RA1;IB4;SD4u;RC2;IB5;SB6u;RC3;IC4;M;
   alt_config_str: null
   old_manufacturer_names: null
-  old_zb_models: 
+  old_zb_models:
   - TS0726-4-BS
   stock_manufacturer_id: 4417
   stock_image_type: 54179
@@ -4963,7 +4990,7 @@ SWITCH_HOBEIAN_TS0011:
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/325
   store: null
 SWITCH_HOMEETEC_TOUCH_TS0001:
-  human_name: homeetec 1-gang touch 
+  human_name: homeetec 1-gang touch
   category: switch
   power: mains
   neutral: required
@@ -4990,7 +5017,7 @@ SWITCH_HOMEETEC_TOUCH_TS0001:
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/286
   store: null
 SWITCH_HOMEETEC_TOUCH_TS0002:
-  human_name: homeetec 2-gang touch 
+  human_name: homeetec 2-gang touch
   category: switch
   power: mains
   neutral: required
@@ -5017,7 +5044,7 @@ SWITCH_HOMEETEC_TOUCH_TS0002:
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/286
   store: null
 SWITCH_HOMEETEC_TOUCH_TS0003:
-  human_name: homeetec 3-gang touch 
+  human_name: homeetec 3-gang touch
   category: switch
   power: mains
   neutral: required
@@ -5044,7 +5071,7 @@ SWITCH_HOMEETEC_TOUCH_TS0003:
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/286
   store: null
 SWITCH_HOMEETEC_TOUCH_TS0004:
-  human_name: homeetec 4-gang touch 
+  human_name: homeetec 4-gang touch
   category: switch
   power: mains
   neutral: required
@@ -5098,7 +5125,7 @@ SWITCH_IHSENO_TS0001:
   threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/146
   - https://github.com/romasku/tuya-zigbee-switch/pull/319
-  store: 
+  store:
   - https://www.aliexpress.com/item/1005007532195287.html
   - https://aliexpress.com/item/1005009932915725.html
   - https://www.aliexpress.com/item/1005008253013778.html
@@ -5130,7 +5157,7 @@ SWITCH_IHSENO_TS0002:
   threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/146
   - https://github.com/romasku/tuya-zigbee-switch/pull/319
-  store: 
+  store:
   - https://www.aliexpress.com/item/1005007532195287.html
   - https://aliexpress.com/item/1005009932915725.html
   - https://www.aliexpress.com/item/1005008253013778.html
@@ -5162,7 +5189,7 @@ SWITCH_IHSENO_TS0003:
   threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/146
   - https://github.com/romasku/tuya-zigbee-switch/pull/319
-  store: 
+  store:
   - https://www.aliexpress.com/item/1005007532195287.html
   - https://aliexpress.com/item/1005009932915725.html
   - https://www.aliexpress.com/item/1005008253013778.html
@@ -6024,7 +6051,7 @@ SWITCH_TUYA_A_TS0001_1:
   config_str: ehgouyvu;TS0001-TA1;SC2u;RC3;IB1;M;
   alt_config_str: null
   old_manufacturer_names: null
-  old_zb_models: 
+  old_zb_models:
   - TS0001-LS
   stock_manufacturer_id: 4417
   stock_image_type: 54179
@@ -6032,7 +6059,7 @@ SWITCH_TUYA_A_TS0001_1:
   build: yes
   status: fully_supported
   info: Supported
-  threads: 
+  threads:
   - https://github.com/romasku/tuya-zigbee-switch/issues/436
   - https://github.com/romasku/tuya-zigbee-switch/pull/404
   store: https://www.aliexpress.com/item/1005010686659544.html
