@@ -6333,6 +6333,33 @@ SWITCH_TUYA_TOUCH_TS0011:
   info: Needs pinout
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/104
   store: null
+SWITCH_TUYA_TS0011_9HPXG80K:
+  human_name: Tuya 1-gang switch, no neutral
+  category: switch
+  power: mains
+  neutral: without
+  output: relay
+  device_type: end_device
+  stock_model_name: TS0011
+  stock_manufacturer_name: _TZ3000_9hpxg80k
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0011
+  override_z2m_device: null
+  tuya_module: ZS3L
+  mcu_family: Silabs
+  mcu: EFR32MG21A020F768IM32
+  config_str: 9hpxg80k;TS0011-TLC;SB0u;LA4i;RC2;M;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: 54179
+  firmware_image_type: 45600
+  build: yes
+  status: fully_supported
+  info: Supported
+  threads: null
+  store: null
 SWITCH_ZEMISMART_1_TS0012:
   human_name: Zemismart 2-gang switch 🅰
   category: switch
