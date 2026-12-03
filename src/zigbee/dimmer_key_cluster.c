@@ -119,16 +119,18 @@ static void dimmer_key_cluster_on_up_press(zigbee_dimmer_key_cluster *cluster) {
 }
 
 static void dimmer_key_cluster_on_up_long_press(zigbee_dimmer_key_cluster *cluster) {
+    cluster->up_long_press_active = 1;
     update_present_value(cluster, MULTISTATE_UP_LONG);
     send_level_move(cluster, ZCL_LEVEL_MOVE_UP);
 }
 
 static void dimmer_key_cluster_on_up_release(zigbee_dimmer_key_cluster *cluster) {
-    if (cluster->up_button->long_pressed) {
+    if (cluster->up_long_press_active) {
         send_level_stop(cluster);
     } else {
         send_onoff(cluster, ZCL_CMD_ONOFF_ON);
     }
+    cluster->up_long_press_active = 0;
     update_present_value(cluster, MULTISTATE_RELEASED);
 }
 
@@ -137,16 +139,18 @@ static void dimmer_key_cluster_on_down_press(zigbee_dimmer_key_cluster *cluster)
 }
 
 static void dimmer_key_cluster_on_down_long_press(zigbee_dimmer_key_cluster *cluster) {
+    cluster->down_long_press_active = 1;
     update_present_value(cluster, MULTISTATE_DOWN_LONG);
     send_level_move(cluster, ZCL_LEVEL_MOVE_DOWN);
 }
 
 static void dimmer_key_cluster_on_down_release(zigbee_dimmer_key_cluster *cluster) {
-    if (cluster->down_button->long_pressed) {
+    if (cluster->down_long_press_active) {
         send_level_stop(cluster);
     } else {
         send_onoff(cluster, ZCL_CMD_ONOFF_OFF);
     }
+    cluster->down_long_press_active = 0;
     update_present_value(cluster, MULTISTATE_RELEASED);
 }
 

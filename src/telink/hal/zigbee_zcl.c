@@ -2,6 +2,7 @@
 #include "tl_common.h"
 #include "zb_api.h"
 #include "zcl_cover_switch_config.h"
+#include "zcl_dimmer_key_config.h"
 #include "zcl_include.h"
 #include "zcl_multistate_input.h"
 #include "zcl_window_covering_custom.h"
@@ -59,6 +60,9 @@ static cluster_registerFunc_t get_register_func_by_cluster_id(u16 cluster_id) {
     }
     if (cluster_id == ZCL_CLUSTER_COVER_SWITCH_CONFIG) {
         return zcl_cover_switch_config_register;
+    }
+    if (cluster_id == ZCL_CLUSTER_DIMMER_KEY_CONFIG) {
+        return zcl_dimmer_key_config_register;
     }
     if (cluster_id == ZCL_CLUSTER_GEN_POLL_CONTROL) {
         return zcl_pollCtrl_register;

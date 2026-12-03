@@ -16,6 +16,8 @@ typedef struct {
     uint8_t              endpoint;
     button_t *           up_button;
     button_t *           down_button;
+    uint8_t              up_long_press_active;
+    uint8_t              down_long_press_active;
 
     // Attributes
     uint8_t              level_move_rate;
