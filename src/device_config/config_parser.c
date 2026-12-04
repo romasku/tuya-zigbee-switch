@@ -116,7 +116,10 @@ void parse_config() {
     char *   entry;
     for (entry = extract_next_entry(&cursor); *entry != '\0';
          entry = extract_next_entry(&cursor)) {
-        if (entry[0] == 'P' && entry[1] == 'D') {
+        if (entry[0] == 'S' && entry[1] == 'L' && entry[2] == 'P') {
+            // Deprecated SLP setting: same as PD0
+            pulse_delay_ms = 0;
+        } else if (entry[0] == 'P' && entry[1] == 'D') {
             // PD<N> sets the relays pulse delay in milliseconds.
             pulse_delay_ms = (uint16_t)parse_int(entry + 2);
         } else if (entry[0] == 'L' && entry[1] == 'P') {

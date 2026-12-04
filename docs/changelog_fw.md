@@ -8,6 +8,17 @@ Please describe what you are working on, under ## Upcoming
 
 ------------------------------------------------------->
 
+## Upcoming
+
+### Features
+
+- **Configurable pulse spacing** for latching relays
+
+### Action required
+
+- Replace `SLP;` config parameter with `PD0;` in your current devices. `SLP;` is kept for backwards
+  compatibility and will be removed entirely in the next version.
+
 ## 1.1.3
 
 ### Features
