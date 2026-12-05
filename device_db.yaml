@@ -2772,6 +2772,33 @@ MODULE_TUYA_NOVATO_TS130F:
   info: Supported
   threads: https://github.com/romasku/tuya-zigbee-switch/pull/231
   store: https://www.aliexpress.com/item/1005007010573203.html
+MODULE_TUYA_GCAGSB9R_TS0002:
+  human_name: Tuya 2-gang module (_TZ3210_gcagsb9r)
+  category: module
+  power: mains
+  neutral: required
+  output: relay
+  device_type: router
+  stock_model_name: TS0002
+  stock_manufacturer_name: _TZ3210_gcagsb9r
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0002
+  override_z2m_device: null
+  tuya_module: null
+  mcu_family: Telink
+  mcu: TLSR8258
+  config_str: gcagsb9r;TS0002-OXT-A;BD2u;LC2;SB5u;RC4;SB4u;RC3;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: 2050
+  firmware_image_type: 47119
+  build: yes
+  status: mostly_supported
+  info: Relays, left input and OTA verified; right input (B4), button (D2) and LED (C2) untested
+  threads: null
+  store: null
 MODULE_TUYA_OXT_A_TS0003:
   human_name: Tuya/OXT 3-gang
   category: module
