@@ -6353,7 +6353,7 @@ SWITCH_TUYA_TS0726_4GANG:
   old_manufacturer_names: null
   old_zb_models: null
   stock_manufacturer_id: 4417
-  stock_image_type: 54179
+  stock_image_type: 65535
   firmware_image_type: 47120
   build: yes
   status: fully_supported
