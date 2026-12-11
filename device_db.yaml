@@ -5166,6 +5166,60 @@ SWITCH_IHSENO_TS0003:
   - https://www.aliexpress.com/item/1005007532195287.html
   - https://aliexpress.com/item/1005009932915725.html
   - https://www.aliexpress.com/item/1005008253013778.html
+SWITCH_INDUAL_TS0001:
+  human_name: Indual MT-1g1-ZigBee 1-gang touch switch
+  category: switch
+  power: mains
+  neutral: required
+  output: relay
+  device_type: router
+  stock_model_name: TS0001
+  stock_manufacturer_name: _TZ3000_fihacou0
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0001
+  override_z2m_device: null
+  tuya_module: ZS3L
+  mcu_family: Silabs
+  mcu: EFR32MG21A020F768IM32
+  config_str: fihacou0;TS0001-IND;LC2i;SA3u;RA4;M;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: null
+  stock_image_type: null
+  firmware_image_type: 47122
+  build: yes
+  status: fully_supported
+  info: Supported
+  threads: null
+  store: https://wylaczniki-dotykowe.pl/produkt/moduly/
+SWITCH_INDUAL_TS0002:
+  human_name: Indual MT-2g1-ZigBee 2-gang touch switch
+  category: switch
+  power: mains
+  neutral: required
+  output: relay
+  device_type: router
+  stock_model_name: TS0002
+  stock_manufacturer_name: _TZ3000_rmiew70n
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0002
+  override_z2m_device: null
+  tuya_module: ZS3L
+  mcu_family: Silabs
+  mcu: EFR32MG21A020F768IM32
+  config_str: rmiew70n;TS0002-IND;LC2i;SA3u;RA4;SA6u;RB0;M;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: null
+  stock_image_type: null
+  firmware_image_type: 47123
+  build: yes
+  status: fully_supported
+  info: Supported
+  threads: null
+  store: https://wylaczniki-dotykowe.pl/produkt/moduly/
 SWITCH_LERLINK_TS0011:
   human_name: LerLink 1-gang switch
   category: switch
