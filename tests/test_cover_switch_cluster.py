@@ -2,7 +2,7 @@
 import pytest
 
 from client import StubProc
-from conftest import Device, DEBOUNCE_MS, MINIMUM_SWITCH_TIME_MS
+from conftest import Device, MINIMUM_SWITCH_TIME_MS
 from zcl_consts import (
     ZCL_ATTR_COVER_SWITCH_SWITCH_TYPE,
     ZCL_ATTR_COVER_SWITCH_LONG_PRESS_DURATION,
@@ -11,7 +11,6 @@ from zcl_consts import (
     ZCL_ATTR_COVER_SWITCH_COVER_INDEX,
     ZCL_CLUSTER_COVER_SWITCH_CONFIG,
     ZCL_COVER_SWITCH_TYPE_TOGGLE,
-    ZCL_COVER_SWITCH_TYPE_MOMENTARY,
     ZCL_COVER_SWITCH_MODE_IMMEDIATE,
     ZCL_COVER_SWITCH_MODE_LONG_PRESS,
     ZCL_COVER_SWITCH_MODE_SHORT_PRESS,
@@ -61,6 +60,18 @@ def toggle_cover_switch(cover_switch_device: Device) -> Device:
     cover_switch_device.zcl_cover_switch_set_switch_type(1, ZCL_COVER_SWITCH_TYPE_TOGGLE)
     cover_switch_device.zcl_cover_switch_set_switch_type(2, ZCL_COVER_SWITCH_TYPE_TOGGLE)
     return cover_switch_device
+
+
+@pytest.fixture
+def stop_button_device() -> Device:
+    # Cover switch on ep1 (open A0, close A1, stop A2), cover on ep2
+    p = StubProc(device_config="Mfr;Model;XA0A1uA2u;CB0B1;").start()
+    try:
+        d = Device(p)
+        d.step_time(MINIMUM_SWITCH_TIME_MS)
+        yield d
+    finally:
+        p.stop()
 
 
 # ============================================================================
@@ -327,3 +338,59 @@ def test_binded_reverse(cover_switch_device: Device):
     cover_switch_device.press_button("A1")
     cover_switch_device.release_button("A1")
     cover_switch_device.wait_for_cmd_send(1, ZCL_CLUSTER_WINDOW_COVERING, ZCL_CMD_WINDOW_COVERING_DOWN_CLOSE)
+
+
+# ============================================================================
+# Tests for dedicated stop button
+# ============================================================================
+
+
+def test_stop_button_press(stop_button_device: Device):
+    assert stop_button_device.zcl_switch_get_multistate_value(1) == RELEASED
+    stop_button_device.press_button("A2")
+    assert stop_button_device.zcl_switch_get_multistate_value(1) == STOP
+    stop_button_device.step_time(LONG_PRESS_TIME_MS)
+    assert stop_button_device.zcl_switch_get_multistate_value(1) == STOP
+    stop_button_device.release_button("A2")
+    assert stop_button_device.zcl_switch_get_multistate_value(1) == RELEASED
+
+
+@pytest.mark.parametrize("button,direction", [("A0", ZCL_WINDOW_COVERING_MOVING_OPENING), ("A1", ZCL_WINDOW_COVERING_MOVING_CLOSING)])
+def test_stop_button_stops_cover(stop_button_device: Device, button: str, direction: str):
+    stop_button_device.click_button(button)
+    assert stop_button_device.zcl_cover_get_moving(2) == direction
+    stop_button_device.step_time(MINIMUM_SWITCH_TIME_MS)
+
+    stop_button_device.press_button("A2")
+    assert stop_button_device.zcl_cover_get_moving(2) == ZCL_WINDOW_COVERING_MOVING_STOPPED
+
+    # Releasing the stop button must not restart the cover
+    stop_button_device.release_button("A2")
+    stop_button_device.step_time(MINIMUM_SWITCH_TIME_MS)
+    assert stop_button_device.zcl_cover_get_moving(2) == ZCL_WINDOW_COVERING_MOVING_STOPPED
+
+
+def test_stop_button_has_priority(stop_button_device: Device):
+    stop_button_device.press_button("A2")
+    stop_button_device.press_button("A0")
+    stop_button_device.step_time(LONG_PRESS_TIME_MS)
+    assert stop_button_device.zcl_switch_get_multistate_value(1) == STOP
+    stop_button_device.press_button("A1")
+    stop_button_device.release_button("A1")
+    assert stop_button_device.zcl_switch_get_multistate_value(1) == STOP
+    stop_button_device.release_button("A0")
+    assert stop_button_device.zcl_switch_get_multistate_value(1) == STOP
+    stop_button_device.release_button("A2")
+    assert stop_button_device.zcl_switch_get_multistate_value(1) == RELEASED
+    assert stop_button_device.zcl_cover_get_moving(2) == ZCL_WINDOW_COVERING_MOVING_STOPPED
+
+
+def test_stop_button_binded(stop_button_device: Device):
+    # Disable local control
+    stop_button_device.zcl_cover_switch_set_cover_index(1, 0)
+
+    stop_button_device.click_button("A0")
+    stop_button_device.wait_for_cmd_send(1, ZCL_CLUSTER_WINDOW_COVERING, ZCL_CMD_WINDOW_COVERING_UP_OPEN)
+
+    stop_button_device.press_button("A2")
+    stop_button_device.wait_for_cmd_send(1, ZCL_CLUSTER_WINDOW_COVERING, ZCL_CMD_WINDOW_COVERING_STOP)
