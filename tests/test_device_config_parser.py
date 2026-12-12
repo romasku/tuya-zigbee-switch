@@ -100,3 +100,12 @@ def test_various_configs_boot(cfg: str):
         _ = d.read_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_MFR_NAME)
     finally:
         p.stop()
+
+
+def test_max_button_count():
+    # 4 switches + 3 cover switches with stop + reset = 14 buttons
+    cfg = "Mfr;Model;BD0u;SA0u;SA1u;SA2u;SA3u;XB0B1uB2u;XB3B4uB5u;XC0C1uC2u;"
+    with StubProc(device_config=cfg) as p:
+        d = Device(p)
+        d.press_button("C2")
+        assert d.zcl_switch_get_multistate_value(7) == "3"  # STOP

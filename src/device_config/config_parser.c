@@ -38,7 +38,8 @@ network_indicator_t network_indicator = {
 led_t   leds[5];
 uint8_t leds_cnt = 0;
 
-button_t buttons[14]; // 4 switches + 3 cover switches (open, close, stop) + reset
+// 4 switches + 3 cover switches (open, close, stop) + reset
+button_t buttons[14];
 uint8_t  buttons_cnt = 0;
 
 relay_t relays[10]; // 4 relay endpoints + 3 cover endpoints
@@ -256,12 +257,11 @@ void parse_config() {
             buttons[buttons_cnt].on_multi_press          = on_multi_press_reset;
             button_t *close_button = &buttons[buttons_cnt++];
 
-            // Optional stop button: X<open><close><pull>[<stop>[<stop pull>]]
+            // X<open><close><pull>[<stop><stop pull>]
             button_t *stop_button = NULL;
-            if (strlen(entry) >= 8) {
+            if (strlen(entry) == 9) {
                 hal_gpio_pin_t  stop_pin  = hal_gpio_parse_pin(entry + 6);
-                hal_gpio_pull_t stop_pull =
-                    entry[8] != '\0' ? hal_gpio_parse_pull(entry + 8) : pull;
+                hal_gpio_pull_t stop_pull = hal_gpio_parse_pull(entry + 8);
 
                 hal_gpio_init(stop_pin, 1, stop_pull);
 

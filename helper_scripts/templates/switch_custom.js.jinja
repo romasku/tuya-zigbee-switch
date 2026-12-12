@@ -207,6 +207,12 @@ const romasku = {
                     if (!validPins.includes(pin)) throw new Error(`Pin ${pin} is invalid`);
                 }
 
+                const validatePull = (pull) => {
+                    if (!["u", "U", "d", "f"].includes(pull)) {
+                        throw new Error(`Invalid pull "${pull}". Expected u, U, d or f`);
+                    }
+                }
+
                 if (value.length > 256) throw new Error('Length of config is greater than 256');
                 if (!value.endsWith(';')) throw new Error('Should end with ;');
                 const parts = value.slice(0, -1).split(';');  // Drop last ;
@@ -224,21 +230,15 @@ const romasku = {
                         validatePin(part.slice(2,4));
                     } else if (part[0] == 'B' || part[0] == 'S') {
                         validatePin(part.slice(1,3));
-                        if (!["u", "U", "d", "f"].includes(part[3])) {
-                            throw new Error(`Pull up down ${part[3]} is invalid. Valid options are u, U, d, f`);
-                        } 
+                        validatePull(part[3]);
                     } else if (part[0] == 'X') {
+                        // X<open><close><pull>[<stop><stop pull>]
                         validatePin(part.slice(1,3));
                         validatePin(part.slice(3,5));
-                        if (!["u", "U", "d", "f"].includes(part[5])) {
-                            throw new Error(`Pull up down ${part[5]} is invalid. Valid options are u, U, d, f`);
-                        }
-                        // Optional stop button: X<open><close><pull>[<stop>[<stop pull>]]
+                        validatePull(part[5]);
                         if (part.length > 6) {
                             validatePin(part.slice(6,8));
-                        }
-                        if (part.length > 8 && !["u", "U", "d", "f"].includes(part[8])) {
-                            throw new Error(`Pull up down ${part[8]} is invalid. Valid options are u, U, d, f`);
+                            validatePull(part.slice(8));
                         }
                     } else if (part[0] == 'C') {
                         validatePin(part.slice(1,3));

@@ -27,11 +27,10 @@ void hal_gpio_init(hal_gpio_pin_t gpio_pin, uint8_t is_input,
     if (gpio_pin >= MAX_GPIO_PINS)
         return;
 
-    // Inputs idle high unless pulled down: floating ones rely on external pull-ups
     gpio_pins[gpio_pin].initialized  = 1;
     gpio_pins[gpio_pin].is_input     = is_input;
     gpio_pins[gpio_pin].pull         = pull;
-    gpio_pins[gpio_pin].value        = (is_input && pull != HAL_GPIO_PULL_DOWN) ? 1 : 0;
+    gpio_pins[gpio_pin].value        = (pull == HAL_GPIO_PULL_UP) ? 1 : 0;
     gpio_pins[gpio_pin].callback     = NULL;
     gpio_pins[gpio_pin].callback_arg = NULL;
 
