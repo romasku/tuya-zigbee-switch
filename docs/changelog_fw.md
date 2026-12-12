@@ -8,12 +8,6 @@ Please describe what you are working on, under ## Upcoming
 
 ------------------------------------------------------->
 
-## Upcoming
-
-### Features
-
-- Added support for a dedicated stop button on momentary cover switches, including the LoraTap TS130F.
-
 ## 1.1.3
 
 ### Features
