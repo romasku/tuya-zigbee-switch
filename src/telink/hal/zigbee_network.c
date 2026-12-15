@@ -157,6 +157,11 @@ void hal_register_on_network_status_change_callback(
     notify_about_network_status_change();
 }
 
+bool hal_zigbee_has_network_data(void) {
+    // The stack resets itself to factory new when it leaves a network without rejoin
+    return !zb_isDeviceFactoryNew();
+}
+
 void hal_zigbee_leave_network(void) {
     nlme_leave_req_t leaveReq;
 

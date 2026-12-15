@@ -87,6 +87,13 @@ typedef void (*hal_network_status_change_callback_t)(
 void hal_register_on_network_status_change_callback(
     hal_network_status_change_callback_t callback);
 
+/**
+ * Whether the device holds the data of a network it has joined
+ * @return true while it is joined and while it is rejoining or out of reach of its parent;
+ *         false for a factory new device and after it left the network
+ */
+bool hal_zigbee_has_network_data(void);
+
 /** Leave current Zigbee network */
 void hal_zigbee_leave_network(void);
 

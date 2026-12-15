@@ -72,8 +72,9 @@ static int cmd_status(int argc, char **argv) {
     (void)argc;
     (void)argv;
     stub_app_show_status();
-    io_res_ok("uptime_ms=%u joined=%d poll_rate_ms=%u", hal_millis(),
-              hal_zigbee_get_network_status(), hal_zigbee_get_poll_rate_ms());
+    io_res_ok("uptime_ms=%u joined=%d network_data=%d poll_rate_ms=%u", hal_millis(),
+              hal_zigbee_get_network_status(), hal_zigbee_has_network_data(),
+              hal_zigbee_get_poll_rate_ms());
     return 0;
 }
 
@@ -86,8 +87,8 @@ static int cmd_quit(int argc, char **argv) {
 }
 
 static int cmd_net(int argc, char **argv) {
-    if (argc != 2) {
-        fprintf(stderr, "Usage: net <0|1|2>\n");
+    if (argc != 2 && argc != 3) {
+        fprintf(stderr, "Usage: net <0|1|2> [network_data 0|1]\n");
         io_res_err("usage");
         return -1;
     }
@@ -100,6 +101,9 @@ static int cmd_net(int argc, char **argv) {
         return -1;
     }
     stub_zigbee_set_network_status((int)val);
+    if (argc == 3) {
+        stub_zigbee_set_network_data(strcmp(argv[2], "0") != 0);
+    }
     const char *status_str;
     switch ((hal_zigbee_network_status_t)val) {
     case HAL_ZIGBEE_NETWORK_NOT_JOINED:
@@ -116,7 +120,8 @@ static int cmd_net(int argc, char **argv) {
         break;
     }
     printf("Network status: %s\n", status_str);
-    io_res_ok("joined=%ld status=%s", val, status_str);
+    io_res_ok("joined=%ld status=%s network_data=%d", val, status_str,
+              hal_zigbee_has_network_data());
     return 0;
 }
 

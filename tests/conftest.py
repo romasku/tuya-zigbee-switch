@@ -302,12 +302,20 @@ class Device:
     def poll_rate_ms(self) -> int:
         return int(self.status()["poll_rate_ms"])
 
-    def set_network(self, network_state: int) -> None:
-        res = self.p.exec(f"net {network_state}")
+    def set_network(
+        self, network_state: int, network_data: bool | None = None
+    ) -> None:
+        cmd = f"net {network_state}"
+        if network_data is not None:
+            cmd += f" {int(network_data)}"
+        res = self.p.exec(cmd)
         assert res.ok
 
     def clear_events(self) -> None:
         self._events.clear()
+
+    def has_event(self, kind: str) -> bool:
+        return any(e.kind == kind for e in self._events)
 
     def wait_for_attr_change(
         self,
