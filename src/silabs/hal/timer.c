@@ -2,8 +2,17 @@
 #include "sl_sleeptimer.h"
 
 
+// The 32-bit tick counter wraps long before 2^32 ms (after about 36 hours at 32768 Hz), and
+// converting it alone made the time jump back to 0 there; the 64-bit count does not wrap.
 uint32_t hal_millis() {
-    return sl_sleeptimer_tick_to_ms(sl_sleeptimer_get_tick_count());
+    static uint32_t last_ms = 0;
+    uint64_t        ms;
+
+    if (sl_sleeptimer_tick64_to_ms(sl_sleeptimer_get_tick_count64(), &ms) ==
+        SL_STATUS_OK) {
+        last_ms = (uint32_t)ms; // wraps after 2^32 ms like on the other platforms
+    }
+    return last_ms;
 }
 
 void hal_delay_ms(uint32_t ms) {
