@@ -6348,7 +6348,7 @@ SWITCH_TUYA_TS0726_4GANG:
   tuya_module: ZT3L
   mcu_family: Telink
   mcu: TLSR8258
-  config_str: tdf2m4ch;TS0726-4-TS;SD7u;RC2;IA0;SD2u;RB4;IB7;SC3u;RB5;IB1;SD4u;RC4;IC0;M;
+  config_str: tdf2m4ch;TS0726-4;SD7u;RC2;IA0;SD2u;RB4;IB7;SC3u;RB5;IB1;SD4u;RC4;IC0;M;
   alt_config_str: null
   old_manufacturer_names: null
   old_zb_models: null
