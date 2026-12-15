@@ -89,6 +89,11 @@ build_end_device: $(BUILD_DIR)
 	$(HOST_CC) $(CFLAGS) -DEND_DEVICE $(INCLUDES) $(SOURCES) -o $(BUILD_DIR)/stub_end_device $(LDFLAGS)
 	@echo "End device stub binary built: $(BUILD_DIR)/stub_end_device"
 
+build_millis_clock_test: $(BUILD_DIR)
+	$(HOST_CC) -Wall -Werror -g -O0 -std=c99 -I$(SRC_DIR) ../../tests/millis_clock_test.c \
+		-o $(BUILD_DIR)/millis_clock_test
+	@echo "Millisecond clock test binary built: $(BUILD_DIR)/millis_clock_test"
+
 run: build
 	./$(BINARY) --device-config "$(CONFIG)"
 
@@ -96,4 +101,4 @@ clean:
 	rm -rf $(BUILD_DIR)
 	rm -rf ../../stub_nvm_data
 
-.PHONY: help build run test clean
+.PHONY: help build build_end_device build_millis_clock_test run test clean

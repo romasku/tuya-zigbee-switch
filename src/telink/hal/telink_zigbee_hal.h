@@ -29,3 +29,10 @@ void telink_gpio_hal_setup_wake_ups();
 void telink_gpio_reinit_after_deep_retention();
 void telink_gpio_to_pull_for_deep_retention();
 void telink_gpio_reinit_interrupts();
+
+// Millisecond clock across sleep (implemented in timer.c): call before_sleep right before a
+// suspend or deep sleep and after_sleep once the CPU runs again (also after a wake-up from deep
+// sleep with retention, before anything reads hal_millis()). after_sleep is a no-op without a
+// preceding before_sleep.
+void telink_timer_before_sleep(void);
+void telink_timer_after_sleep(void);

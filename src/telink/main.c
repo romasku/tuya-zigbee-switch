@@ -45,6 +45,14 @@ _attribute_ram_code_sec_ int main(void) {
 int real_main(startup_state_e state) {
     uint8_t isRetention = (state == SYSTEM_DEEP_RETENTION) ? 1 : 0;
 
+#if PM_ENABLE
+    if (isRetention) {
+        // Woke up from deep sleep with retention: add the time slept to hal_millis() before
+        // anything reads it (the GPIO callbacks dispatched below stamp button events with it)
+        telink_timer_after_sleep();
+    }
+#endif
+
     os_init(isRetention);
 
     irq_enable();
@@ -93,7 +101,10 @@ int real_main(startup_state_e state) {
             // driven via PULL-ups, it may cause issues.
             if (battery.pin != HAL_INVALID_PIN) {
                 telink_gpio_to_pull_for_deep_retention();
+                telink_timer_before_sleep();
                 drv_pm_lowPowerEnter();
+                // Returns when it did not sleep; a wake-up from deep sleep restarts at main()
+                telink_timer_after_sleep();
                 // If we didn't actually enter deep retention, restore GPIO
                 // as it was configured to use pulls for retention
                 telink_gpio_reinit_after_deep_retention();
@@ -103,8 +114,10 @@ int real_main(startup_state_e state) {
                 if (timerEvt) {
                     sleepDuration = timerEvt->timeout < 1000 ? timerEvt->timeout : 1000;
                 }
+                telink_timer_before_sleep();
                 drv_pm_sleep(PM_SLEEP_MODE_SUSPEND,
                              PM_WAKEUP_SRC_PAD | PM_WAKEUP_SRC_TIMER, sleepDuration);
+                telink_timer_after_sleep();
             }
         }
 #endif
