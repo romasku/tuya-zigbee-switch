@@ -202,6 +202,13 @@ sl_zigbee_af_status_t sl_zigbee_af_external_attribute_write_cb(
     if (attr == NULL) {
         return SL_ZIGBEE_ZCL_STATUS_UNSUPPORTED_ATTRIBUTE;
     }
+    // A string longer than the attribute storage is rejected before it is copied. The buffer
+    // is encoded in the type the stack knows the attribute by.
+    hal_zigbee_attribute written = *attr;
+    written.data_type_id = attributeMetadata->attributeType;
+    if (!hal_zigbee_attribute_value_fits(&written, buffer)) {
+        return SL_ZIGBEE_ZCL_STATUS_INVALID_VALUE;
+    }
     memmove(attr->value, buffer, attr->size);
 
     if (attribute_change_callback != NULL) {

@@ -12,6 +12,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define ZCL_STATUS_SUCCESS_CODE          0x00
+#define ZCL_STATUS_INVALID_VALUE_CODE    0x87
+
 static int parse_u8_dec(const char *s, uint8_t *out) {
     char *e = NULL;
     long  v = strtol(s, &e, 10);
@@ -204,6 +207,18 @@ static int cmd_zcl_write(int argc, char **argv) {
         return -1;
     }
 
+    // Like the stacks: a string that does not fit the attribute is rejected before it is copied
+    size_t  len       = strlen(argv[4]);
+    uint8_t prefix[2] = { (uint8_t)(len & 0xFF), (uint8_t)((len >> 8) & 0xFF) };
+    if (attr->data_type_id == ZCL_DATA_TYPE_CHAR_STR && len > 0xFF) {
+        prefix[0] = 0xFF; // does not fit whatever the attribute
+    }
+    if (!hal_zigbee_attribute_value_fits(attr, prefix)) {
+        io_res_ok("ep=%d cluster=0x%04X attr=0x%04X status=0x%02X", ep, cl, at,
+                  ZCL_STATUS_INVALID_VALUE_CODE);
+        return 0;
+    }
+
     int ret = stub_app_string_to_attribute_value(attr, argv[4]);
     if (ret != 0) {
         fprintf(stderr, "Failed to parse value for attribute (code %d)\n", ret);
@@ -212,7 +227,8 @@ static int cmd_zcl_write(int argc, char **argv) {
     }
 
     stub_simulate_zigbee_attribute_write(ep, cl, at);
-    io_res_ok("ep=%d cluster=0x%04X attr=0x%04X value=%s", ep, cl, at, argv[4]);
+    io_res_ok("ep=%d cluster=0x%04X attr=0x%04X value=%s status=0x%02X", ep, cl, at, argv[4],
+              ZCL_STATUS_SUCCESS_CODE);
 
     return 0;
 }

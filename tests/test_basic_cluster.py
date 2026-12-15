@@ -183,3 +183,59 @@ def test_device_config_write_schedules_reset(tmp_path):
             device.read_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_MODEL_ID)
             == "D"
         )
+
+
+ZCL_STATUS_SUCCESS = "0x00"
+ZCL_STATUS_INVALID_VALUE = "0x87"
+DEVICE_CONFIG_MAX_LEN = 127
+
+
+def device_config_of_length(length: int) -> str:
+    # Entries starting with 'z' are ignored by the parser
+    return "C;D;" + "z" * (length - 4)
+
+
+def test_device_config_write_longest_accepted() -> None:
+    new_config = device_config_of_length(DEVICE_CONFIG_MAX_LEN)
+    with StubProc(device_config="A;B;SA0u;RB0;") as proc:
+        device = Device(proc)
+        res = device.write_zigbee_attr(
+            1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_DEVICE_CONFIG, new_config
+        )
+        assert res["status"] == ZCL_STATUS_SUCCESS
+        device.step_time(300)  # Device reboots after small delay
+        assert proc.wait_for_exit(1.0)
+
+    with StubProc() as proc:
+        device = Device(proc)
+        assert (
+            device.read_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_DEVICE_CONFIG)
+            == new_config
+        )
+
+
+@pytest.mark.parametrize("length", [DEVICE_CONFIG_MAX_LEN + 1, 400])
+def test_device_config_write_too_long_rejected(length: int) -> None:
+    old_config = "A;B;SA0u;RB0;"
+    with StubProc(device_config=old_config) as proc:
+        device = Device(proc)
+        res = device.write_zigbee_attr(
+            1,
+            ZCL_CLUSTER_BASIC,
+            ZCL_ATTR_BASIC_DEVICE_CONFIG,
+            device_config_of_length(length),
+        )
+        assert res["status"] == ZCL_STATUS_INVALID_VALUE
+        assert (
+            device.read_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_DEVICE_CONFIG)
+            == old_config
+        )
+        device.step_time(3000)
+        assert not proc.wait_for_exit(0.3)  # no reboot scheduled
+
+    with StubProc() as proc:  # the stored configuration is unchanged
+        device = Device(proc)
+        assert (
+            device.read_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_DEVICE_CONFIG)
+            == old_config
+        )

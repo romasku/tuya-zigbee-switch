@@ -239,4 +239,34 @@ hal_zigbee_find_attribute(hal_zigbee_endpoint *endpoints,
     return NULL;
 }
 
+/**
+ * Check that a value written over the network fits the storage of an attribute.
+ *
+ * Strings carry their length in the value: their encoded size (length prefix plus characters)
+ * must not exceed attr->size. The "invalid" lengths 0xFF and 0xFFFF never fit. Values of other
+ * types have the fixed size of their type and are not checked here.
+ * Every HAL calls this before the stack copies a written value into the attribute storage.
+ * @param attr Attribute definition; its data type decides how the value is read
+ * @param value Written value as encoded in the frame (for a string, at least its length prefix)
+ * @return true if the value fits
+ */
+static inline bool hal_zigbee_attribute_value_fits(const hal_zigbee_attribute *attr,
+                                                   const uint8_t *value) {
+    uint32_t encoded_size;
+
+    switch (attr->data_type_id) {
+    case 0x41: // octet string
+    case 0x42: // character string
+        encoded_size = 1u + value[0];
+        break;
+    case 0x43: // long octet string
+    case 0x44: // long character string
+        encoded_size = 2u + (uint32_t)(value[0] | (value[1] << 8));
+        break;
+    default:
+        return true;
+    }
+    return encoded_size <= attr->size;
+}
+
 #endif

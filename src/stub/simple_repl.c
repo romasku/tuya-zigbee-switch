@@ -9,7 +9,7 @@
 #include <unistd.h>
 
 #ifndef SIMPLE_REPL_MAX_LINE
-#define SIMPLE_REPL_MAX_LINE    256
+#define SIMPLE_REPL_MAX_LINE    1024 // room for a long string attribute value
 #endif
 
 static const char     kPrompt[] = "> ";
