@@ -1,5 +1,6 @@
 import pytest
 
+from tests.client import StubProc
 from tests.conftest import DEBOUNCE_MS, Device, RelayButtonPair
 from tests.zcl_consts import (
     ZCL_ATTR_ONOFF,
@@ -385,3 +386,25 @@ def test_toggle_mode_multistate_value(
         toggle_device.zcl_switch_get_multistate_value(relay_button_pair.switch_endpoint)
         == "4"
     )
+
+
+def test_toggle_mode_input_settling_at_startup_does_not_switch_relay():
+    # Switch on A0 (pin 0, pull-up, low is pressed), relay on B0
+    config = "A;B;SA0u;RB0;"
+    with StubProc(device_config=config) as proc:
+        device = Device(proc)
+        device.zcl_switch_mode_set(1, ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_TOGGLE)
+        assert device.zcl_relay_get(2) == "0"
+
+    # The input reads low (pressed) right after configuration and settles high
+    with StubProc(device_config=config, extra_args=["--unsettled-pin", "0:0"]) as proc:
+        device = Device(proc)
+        delay = proc.exec("delay_info").payload
+        assert delay["calls"] == "1"
+        assert delay["reads_before_first"] == "0"
+
+        proc.exec("settle_pins")
+        device.step_time(1000)
+
+        assert device.zcl_relay_get(2) == "0"
+        assert device.get_gpio("B0", refresh=True) == 0

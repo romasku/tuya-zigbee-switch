@@ -28,6 +28,10 @@
 // Not interrupt safe: it is only called from the main loop and from tasks.
 static millis_clock_t millis_clock;
 
+void hal_delay_ms(uint32_t ms) {
+    sleep_us(ms * 1000);
+}
+
 uint32_t hal_millis() {
     return millis_clock_update(&millis_clock, clock_time());
 }

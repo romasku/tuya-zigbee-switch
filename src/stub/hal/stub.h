@@ -9,6 +9,11 @@
 void stub_gpio_enable_debug(int enable);
 void stub_gpio_simulate_input(hal_gpio_pin_t gpio_pin, uint8_t value);
 uint8_t stub_gpio_get_output(hal_gpio_pin_t gpio_pin);
+// An input that reads `level` from its configuration until stub_gpio_settle() or
+// hal_delay_ms(); then it reads the level of its pull
+void stub_gpio_set_unsettled(hal_gpio_pin_t gpio_pin, uint8_t level);
+void stub_gpio_settle(void);
+uint32_t stub_gpio_input_reads(void);
 
 // Tasks stub functions
 void stub_tasks_poll(void);
@@ -48,5 +53,8 @@ void stub_millis_init();
 void stub_millis_freeze();
 void stub_millis_unfreeze();
 void stub_millis_step(uint64_t step);
+uint32_t stub_delay_calls(void);
+uint32_t stub_delay_total_ms(void);
+uint32_t stub_delay_reads_before_first(void);
 
 #endif // _HAL_STUB_H_

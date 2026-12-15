@@ -29,6 +29,7 @@ class StubProc:
         joined: bool = True,
         freeze_time: bool = True,
         device_config: str | None = None,
+        extra_args: list[str] | None = None,
     ) -> None:
         self.cmd = [*cmd]
         if device_config:
@@ -37,6 +38,8 @@ class StubProc:
             self.cmd += ["--not-joined"]
         if freeze_time:
             self.cmd += ["--freeze-time"]
+        if extra_args:
+            self.cmd += extra_args
         self.proc: subprocess.Popen | None = None
         self._res_q: queue.Queue[CmdResult] = queue.Queue()
         self._evt_q: queue.Queue[Event] = queue.Queue()

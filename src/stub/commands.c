@@ -150,6 +150,22 @@ static int cmd_pin(int argc, char **argv) {
     return 0;
 }
 
+static int cmd_settle_pins(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
+    stub_gpio_settle();
+    io_res_ok(NULL);
+    return 0;
+}
+
+static int cmd_delay_info(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
+    io_res_ok("calls=%u total_ms=%u reads_before_first=%u", stub_delay_calls(),
+              stub_delay_total_ms(), stub_delay_reads_before_first());
+    return 0;
+}
+
 static int cmd_zcl_list_attrs(int argc, char **argv) {
     (void)argc;
     (void)argv;
@@ -407,6 +423,8 @@ static const SimpleReplCommand kCmds[] = {
     { "net",                 cmd_net                 },
     { "set_pin",             cmd_pin                 },
     { "read_pin",            cmd_read_pin            },
+    { "settle_pins",         cmd_settle_pins         },
+    { "delay_info",          cmd_delay_info          },
     { "zcl_read",            cmd_zcl_read            },
     { "zcl_write",           cmd_zcl_write           },
     { "zcl_list_attrs",      cmd_zcl_list_attrs      },
