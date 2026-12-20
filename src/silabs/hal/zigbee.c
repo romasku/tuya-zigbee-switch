@@ -213,6 +213,13 @@ sl_zigbee_af_status_t sl_zigbee_af_external_attribute_write_cb(
 
 static bool network_steering_in_progress = false;
 
+#ifdef END_DEVICE
+// Provided by the zigbee_end_device_support component (end-device-move.c)
+bool sl_zigbee_af_start_move_cb(void);
+bool sl_zigbee_af_move_in_progress_cb(void);
+
+#endif
+
 hal_zigbee_network_status_t hal_zigbee_get_network_status() {
     sl_zigbee_network_status_t ns = sl_zigbee_af_network_state();
 
@@ -220,6 +227,14 @@ hal_zigbee_network_status_t hal_zigbee_get_network_status() {
         return HAL_ZIGBEE_NETWORK_JOINED;
     } else if (ns == SL_ZIGBEE_JOINING_NETWORK || network_steering_in_progress) {
         return HAL_ZIGBEE_NETWORK_JOINING;
+
+#ifdef END_DEVICE
+    } else if (ns == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT &&
+               (sl_zigbee_is_performing_rejoin() ||
+                sl_zigbee_af_move_in_progress_cb())) {
+        // Lost the parent, the SDK is rejoining (moving) on its own
+        return HAL_ZIGBEE_NETWORK_JOINING;
+#endif
     } else {
         return HAL_ZIGBEE_NETWORK_NOT_JOINED;
     }
@@ -248,11 +263,44 @@ void hal_zigbee_leave_network() {
     sl_zigbee_leave_network(SL_ZIGBEE_LEAVE_NWK_WITH_NO_OPTION);
 }
 
+#define STEERING_RETRY_DELAY_MS    10000
+
 void hal_zigbee_start_network_steering() {
-    if (!network_steering_in_progress) {
-        network_steering_in_progress = true;
-        sl_zigbee_af_network_steering_start();
+    static uint32_t last_failed_ms = 0;
+    static bool     has_failed     = false;
+
+    if (network_steering_in_progress) {
+        return;
     }
+
+#ifdef END_DEVICE
+    // Still commissioned but lost the parent (e.g. coordinator was offline).
+    // Network steering would only broadcast a permit join in this state and
+    // never call the complete callback, so restart the rejoin (move) instead.
+    if (sl_zigbee_af_network_state() == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT) {
+        if (!sl_zigbee_is_performing_rejoin() &&
+            !sl_zigbee_af_move_in_progress_cb()) {
+            sl_zigbee_af_start_move_cb();
+        }
+        return;
+    }
+#endif
+
+    if (sl_zigbee_af_network_state() != SL_ZIGBEE_NO_NETWORK) {
+        return;
+    }
+
+    uint32_t now = halCommonGetInt32uMillisecondTick();
+    if (has_failed && (now - last_failed_ms) < STEERING_RETRY_DELAY_MS) {
+        return;
+    }
+
+    sl_status_t st = sl_zigbee_af_network_steering_start();
+    // Only wait for the complete callback if steering really started,
+    // otherwise the flag would stay set forever and block all retries.
+    network_steering_in_progress = (st == SL_STATUS_OK);
+    has_failed     = (st != SL_STATUS_OK);
+    last_failed_ms = now;
 }
 
 // Network steering complete callback

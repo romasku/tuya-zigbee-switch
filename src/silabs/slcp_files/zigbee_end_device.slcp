@@ -134,6 +134,8 @@ configuration:
 - {name: SL_PSA_ITS_SUPPORT_V3_DRIVER, value: '1'}
 - {name: SL_ZIGBEE_AF_PLUGIN_REPORTING_TABLE_SIZE, value: '32'}
 - {name: SL_ZIGBEE_BINDING_TABLE_SIZE, value: '32'}
+# Never stop trying to rejoin after losing the parent (255 = forever, SDK default 4)
+- {name: SL_ZIGBEE_AF_REJOIN_ATTEMPTS_MAX, value: '255'}
 - {name: SL_ZIGBEE_AF_PLUGIN_OTA_STORAGE_SIMPLE_EEPROM_GECKO_BOOTLOADER_STORAGE_SUPPORT, value: 'USE_FIRST_SLOT'}  
 - {name: SL_ZIGBEE_AF_PLUGIN_OTA_CLIENT_AUTO_START, value: '1'}
 - {name: SL_ZIGBEE_AF_PLUGIN_OTA_CLIENT_POLICY_FIRMWARE_VERSION, value: 0}
