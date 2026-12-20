@@ -100,13 +100,15 @@ if __name__ == "__main__":
             }
         })
 
-        # multiPressResetCount on Basic cluster, endpoint 1
+        # multiPressResetCount and holdResetTime on Basic cluster, endpoint 1
         basic_custom_attrs = {
-            "multiPressResetCount": {"type": "value", "clusterId": 0x0000, "attributeId": 0xff02, "dataType": 0x20, "action": True}
+            "multiPressResetCount": {"type": "value", "clusterId": 0x0000, "attributeId": 0xff02, "dataType": 0x20, "action": True},
+            "holdResetTime": {"type": "value", "clusterId": 0x0000, "attributeId": 0xff03, "dataType": 0x20, "action": True}
         }
-        basic_exposes = ["multiPressResetCount"]
+        basic_exposes = ["multiPressResetCount", "holdResetTime"]
         basic_options = {
-            "multiPressResetCount": {"type": "number", "min": 0, "max": 255}
+            "multiPressResetCount": {"type": "number", "min": 0, "max": 255},
+            "holdResetTime": {"type": "number", "min": 0, "max": 255, "unit": "s"}
         }
 
         if has_dedicated_net_led:

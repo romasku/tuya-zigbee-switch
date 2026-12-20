@@ -185,6 +185,18 @@ const romasku = {
             valueMax: 255,
             entityCategory: "config",
         }),
+    holdResetTime: (name, endpointName) =>
+        numeric({
+            name,
+            endpointNames: [endpointName],
+            cluster: "genBasic",
+            attribute: { ID: 0xff03, type: 0x20 }, // uint8
+            description: "Hold a button this many seconds to trigger factory reset (0 = disabled, switches in toggle mode are ignored)",
+            valueMin: 0,
+            valueMax: 255,
+            unit: "s",
+            entityCategory: "config",
+        }),
     deviceConfig: (name, endpointName) =>
         text({
             name,
@@ -456,6 +468,7 @@ const definitions = [
             {% set first_endpoint = device.switchNames[0] if device.switchNames else (device.relayNames[0] if device.relayNames else (device.coverSwitchNames[0] if device.coverSwitchNames else device.coverNames[0])) %}
             romasku.deviceConfig("device_config", "{{first_endpoint}}"),
             romasku.multiPressResetCount("multi_press_reset_count", "{{first_endpoint}}"),
+            romasku.holdResetTime("hold_reset_time", "{{first_endpoint}}"),
             {% if device.has_dedicated_net_led %}
             romasku.networkIndicator("network_led", "{{first_endpoint}}"),
             {% endif%}

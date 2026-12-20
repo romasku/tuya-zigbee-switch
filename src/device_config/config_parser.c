@@ -82,6 +82,38 @@ void on_reset_clicked(void *_) {
     hal_factory_reset();
 }
 
+// Hold-to-reset: factory reset when a button is held for
+// g_hold_reset_time_s seconds. Switches and cover switches in toggle mode are
+// ignored, since a rocker resting in one position counts as permanently pressed.
+void on_hold_reset(void *arg) {
+    button_t *button = (button_t *)arg;
+
+    for (int index = 0; index < switch_clusters_cnt; index++) {
+        if (switch_clusters[index].button == button &&
+            switch_clusters[index].mode ==
+            ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_TOGGLE) {
+            return;
+        }
+    }
+    for (int index = 0; index < cover_switch_clusters_cnt; index++) {
+        if ((cover_switch_clusters[index].open_button == button ||
+             cover_switch_clusters[index].close_button == button) &&
+            cover_switch_clusters[index].switch_type ==
+            ZCL_COVER_SWITCH_TYPE_TOGGLE) {
+            return;
+        }
+    }
+    printf("Hold reset\r\n");
+    hal_factory_reset();
+}
+
+void apply_hold_reset_time(void) {
+    for (int index = 0; index < buttons_cnt; index++) {
+        buttons[index].hold_duration_ms = (uint32_t)g_hold_reset_time_s * 1000;
+        buttons[index].on_hold          = on_hold_reset;
+    }
+}
+
 void on_multi_press_reset(void *_, uint8_t press_count) {
     if (g_multi_press_reset_count != 0 &&
         press_count >= g_multi_press_reset_count) {
@@ -395,6 +427,8 @@ void parse_config() {
             *cursor = ';';
         }
     }
+
+    apply_hold_reset_time();
 
     printf("Config parsed successfully\r\n");
 }

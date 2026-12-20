@@ -8,6 +8,15 @@ Please describe what you are working on, under ## Upcoming
 
 ------------------------------------------------------->
 
+## Upcoming
+
+### Features
+
+- Configurable hold-to-reset time (`hold_reset_time`, Basic cluster attribute 0xff03, seconds).
+  Holding any button for that long triggers a factory reset. 0 (default) disables it.
+  Switches in toggle mode are ignored, so a rocker resting in one position never resets the device.
+  Together with `multi_press_reset_count = 0` this gives a reset that kids cannot trigger by clicking around.
+
 ## 1.1.3
 
 ### Features
