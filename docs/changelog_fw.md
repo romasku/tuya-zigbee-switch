@@ -8,6 +8,16 @@ Please describe what you are working on, under ## Upcoming
 
 ------------------------------------------------------->
 
+## Upcoming
+
+### Features
+
+- Silabs: hardware watchdog (~8 s). A hung device now restarts on its own instead of staying dead until power cycled.
+
+### Bugs
+
+- Silabs: refuse a device config with more clusters/attributes than the endpoint buffers hold, instead of silently overwriting memory.
+
 ## 1.1.3
 
 ### Features

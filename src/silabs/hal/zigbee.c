@@ -82,6 +82,21 @@ void hal_zigbee_init(hal_zigbee_endpoint *endpoints, uint8_t endpoints_cnt) {
     hal_endpoints     = endpoints;
     hal_endpoints_cnt = endpoints_cnt;
 
+    // Refuse a config that does not fit instead of writing past the buffers
+    int total_clusters = 0;
+    int total_attrs    = 0;
+    for (int i = 0; i < endpoints_cnt; i++) {
+        total_clusters += endpoints[i].cluster_count;
+        for (int j = 0; j < endpoints[i].cluster_count; j++) {
+            total_attrs += endpoints[i].clusters[j].attribute_count;
+        }
+    }
+    if (total_clusters > MAX_CLUSTERS || total_attrs > MAX_ATTRS) {
+        printf("ZIGBEE: config too big (clusters %d/%d, attrs %d/%d)\r\n",
+               total_clusters, MAX_CLUSTERS, total_attrs, MAX_ATTRS);
+        return;
+    }
+
     for (int i = 0; i < ZCL_FIXED_ENDPOINT_COUNT; i++) {
         sl_zigbee_af_endpoint_enable_disable(sli_zigbee_af_endpoints[i].endpoint,
                                              false);
