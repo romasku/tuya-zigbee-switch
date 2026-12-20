@@ -217,6 +217,7 @@ static bool network_steering_in_progress = false;
 // Provided by the zigbee_end_device_support component (end-device-move.c)
 bool sl_zigbee_af_start_move_cb(void);
 bool sl_zigbee_af_move_in_progress_cb(void);
+
 #endif
 
 hal_zigbee_network_status_t hal_zigbee_get_network_status() {
@@ -226,6 +227,7 @@ hal_zigbee_network_status_t hal_zigbee_get_network_status() {
         return HAL_ZIGBEE_NETWORK_JOINED;
     } else if (ns == SL_ZIGBEE_JOINING_NETWORK || network_steering_in_progress) {
         return HAL_ZIGBEE_NETWORK_JOINING;
+
 #ifdef END_DEVICE
     } else if (ns == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT &&
                (sl_zigbee_is_performing_rejoin() ||
