@@ -1469,6 +1469,33 @@ MODULE_HOBEIAN_TS0001_2:
   - https://github.com/romasku/tuya-zigbee-switch/issues/189
   - https://github.com/romasku/tuya-zigbee-switch/issues/289
   store: null
+MODULE_HOBEIAN_TS0002:
+  human_name: HOBEIAN ZG-301Z 2CH
+  category: module
+  power: mains
+  neutral: required
+  output: relay
+  device_type: router
+  stock_model_name: ZG-301Z-2CH
+  stock_manufacturer_name: HOBEIAN
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0002_basic
+  override_z2m_device: ZG-301Z-2CH
+  tuya_module: none
+  mcu_family: Telink
+  mcu: TLSR8253F512AT32
+  config_str: ZG-301Z-2;TS0002-HOB;BC4u;LC3i;SB5u;RC2;SB6u;RC1;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: null
+  firmware_image_type: 45579
+  build: yes
+  status: fully_supported
+  info: Supported
+  threads: null
+  store: null
 MODULE_HOMMYN_TS0002:
   human_name: Hommyn RLZBN02
   category: module
