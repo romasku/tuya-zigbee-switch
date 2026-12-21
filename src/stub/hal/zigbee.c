@@ -29,6 +29,7 @@ static hal_zigbee_endpoint *endpoints             = NULL;
 static uint8_t endpoints_count                    = 0;
 static hal_zigbee_network_status_t network_status =
     HAL_ZIGBEE_NETWORK_NOT_JOINED;
+static bool network_data = false; // holds the data of a network it joined
 static hal_attribute_change_callback_t attr_change_callback  = NULL;
 static hal_zcl_activity_callback_t     zcl_activity_callback = NULL;
 static uint32_t poll_rate_ms = 0;
@@ -111,6 +112,7 @@ void hal_zigbee_leave_network(void) {
     io_evt("zcl_leave_network");
     io_log("ZIGBEE", "Leaving network");
     network_status = HAL_ZIGBEE_NETWORK_NOT_JOINED;
+    network_data   = false;
     if (network_status_change_callback != NULL) {
         network_status_change_callback(hal_zigbee_get_network_status());
     }
@@ -222,8 +224,24 @@ hal_zigbee_status_t hal_zigbee_send_announce(void) {
     return HAL_ZIGBEE_OK;
 }
 
+bool hal_zigbee_has_network_data(void) {
+    return network_data;
+}
+
+void stub_zigbee_set_network_data(bool has_network_data) {
+    network_data = has_network_data;
+    io_log("ZIGBEE", "Network data %s", network_data ? "present" : "gone");
+}
+
 void stub_zigbee_set_network_status(hal_zigbee_network_status_t status) {
     network_status = status;
+    // Joined: the device has the network's data; not joined: it left (use
+    // stub_zigbee_set_network_data() for a device that only lost its parent)
+    if (status == HAL_ZIGBEE_NETWORK_JOINED) {
+        network_data = true;
+    } else if (status == HAL_ZIGBEE_NETWORK_NOT_JOINED) {
+        network_data = false;
+    }
     io_log("ZIGBEE", "Network status set to %d", network_status);
     if (network_status_change_callback != NULL) {
         network_status_change_callback(hal_zigbee_get_network_status());

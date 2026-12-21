@@ -21,6 +21,15 @@ const char default_config_data[] = STRINGIFY(DEFAULT_CONFIG);
 
 device_config_str_t device_config_str;
 
+// The stored item is the whole structure: its size must stay that of the original layout, or
+// devices lose their stored configuration
+typedef struct {
+    uint16_t size;
+    uint8_t  data[128];
+} device_config_stored_layout_t;
+typedef char device_config_stored_size_check[
+    (sizeof(device_config_str_t) == sizeof(device_config_stored_layout_t)) ? 1 : -1];
+
 void device_config_write_to_nv() {
     printf("Writing config to nv: %s\r\n", device_config_str.data);
     hal_nvm_status_t st = 0;

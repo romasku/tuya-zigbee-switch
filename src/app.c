@@ -5,6 +5,7 @@
 #include "hal/nvm.h"
 #include "hal/printf_selector.h"
 #include "hal/system.h"
+#include "hal/timer.h"
 #include "hal/zigbee.h"
 #include "hal/zigbee_ota.h"
 #include "zigbee/battery_cluster.h"
@@ -56,13 +57,18 @@ void app_init(void) {
 static bool boot_announce_sent = false;
 
 void app_task() {
+    hal_millis(); // the Telink clock needs a call at least once per 268 s while awake
 #ifdef END_DEVICE
     poll_control_cluster_update();
 #endif
 
     // TODO: add jitter to avoid all devices trying to join at once
+    // Only a device without network data looks for a network. A device that has the data but no
+    // parent right now is rejoined by the stack; network steering would not join it anywhere,
+    // it would broadcast a permit joining request and open the whole network for 180 seconds.
     if (hal_zigbee_get_network_status() != HAL_ZIGBEE_NETWORK_JOINED &&
-        hal_zigbee_get_network_status() != HAL_ZIGBEE_NETWORK_JOINING) {
+        hal_zigbee_get_network_status() != HAL_ZIGBEE_NETWORK_JOINING &&
+        !hal_zigbee_has_network_data()) {
         hal_zigbee_start_network_steering();
     }
     if (!boot_announce_sent &&

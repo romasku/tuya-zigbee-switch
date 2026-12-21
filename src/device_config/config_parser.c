@@ -21,6 +21,7 @@
 #include "device_config/device_params_nv.h"
 #include "device_config/reset.h"
 #include "hal/system.h"
+#include "hal/timer.h"
 #include "hal/zigbee.h"
 #include "hal/zigbee_ota.h"
 
@@ -414,7 +415,18 @@ void network_indicator_on_network_status_change(
     }
 }
 
+// Time for the inputs to reach their level after their pulls are switched on. A line with a
+// weak pull and some capacitance (long wires, a filter capacitor) can still read the wrong
+// level right after configuration; a button would take that level as its state and see a
+// change once the line settles, which a switch in toggle mode turns into a relay switching at
+// start-up.
+#define INPUT_SETTLE_TIME_MS    30
+
 void peripherals_init() {
+    // The inputs were configured while the configuration was parsed
+    if (buttons_cnt > 0) {
+        hal_delay_ms(INPUT_SETTLE_TIME_MS);
+    }
     for (int index = 0; index < buttons_cnt; index++) {
         btn_init(&buttons[index]);
     }

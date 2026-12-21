@@ -202,6 +202,13 @@ sl_zigbee_af_status_t sl_zigbee_af_external_attribute_write_cb(
     if (attr == NULL) {
         return SL_ZIGBEE_ZCL_STATUS_UNSUPPORTED_ATTRIBUTE;
     }
+    // A string longer than the attribute storage is rejected before it is copied. The buffer
+    // is encoded in the type the stack knows the attribute by.
+    hal_zigbee_attribute written = *attr;
+    written.data_type_id = attributeMetadata->attributeType;
+    if (!hal_zigbee_attribute_value_fits(&written, buffer)) {
+        return SL_ZIGBEE_ZCL_STATUS_INVALID_VALUE;
+    }
     memmove(attr->value, buffer, attr->size);
 
     if (attribute_change_callback != NULL) {
@@ -242,6 +249,11 @@ void hal_register_on_network_status_change_callback(
 void sl_zigbee_af_stack_status_cb(sl_status_t status) {
     (void)status;
     notify_network_status_change();
+}
+
+bool hal_zigbee_has_network_data(void) {
+    // Also true in SL_ZIGBEE_JOINED_NETWORK_NO_PARENT, where the end device support rejoins
+    return sl_zigbee_af_network_state() != SL_ZIGBEE_NO_NETWORK;
 }
 
 void hal_zigbee_leave_network() {

@@ -1,4 +1,5 @@
 #include "hal/timer.h"
+#include "stub/hal/stub.h"
 #include "stub/machine_io.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -10,6 +11,10 @@ static uint64_t start_ms;
 static int      initialized   = 0;
 static int      time_frozen   = 0;
 static uint64_t frozen_millis = 0;
+
+static uint32_t delay_calls       = 0;
+static uint32_t delay_total_ms    = 0;
+static uint32_t reads_before_wait = 0;
 
 void stub_millis_init() {
     struct timeval current_time;
@@ -37,6 +42,32 @@ void stub_millis_unfreeze() {
 
 void stub_millis_step(uint64_t step) {
     frozen_millis += step;
+}
+
+// Does not wait: records the call, advances a frozen clock and lets unsettled inputs settle
+void hal_delay_ms(uint32_t ms) {
+    if (delay_calls == 0) {
+        reads_before_wait = stub_gpio_input_reads();
+    }
+    delay_calls++;
+    delay_total_ms += ms;
+    io_log("TIMER", "Delay %u ms", ms);
+    if (time_frozen) {
+        frozen_millis += ms;
+    }
+    stub_gpio_settle();
+}
+
+uint32_t stub_delay_calls(void) {
+    return delay_calls;
+}
+
+uint32_t stub_delay_total_ms(void) {
+    return delay_total_ms;
+}
+
+uint32_t stub_delay_reads_before_first(void) {
+    return delay_calls ? reads_before_wait : stub_gpio_input_reads();
 }
 
 uint32_t hal_millis() {

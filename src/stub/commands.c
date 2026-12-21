@@ -12,6 +12,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define ZCL_STATUS_SUCCESS_CODE          0x00
+#define ZCL_STATUS_INVALID_VALUE_CODE    0x87
+
 static int parse_u8_dec(const char *s, uint8_t *out) {
     char *e = NULL;
     long  v = strtol(s, &e, 10);
@@ -69,8 +72,9 @@ static int cmd_status(int argc, char **argv) {
     (void)argc;
     (void)argv;
     stub_app_show_status();
-    io_res_ok("uptime_ms=%u joined=%d poll_rate_ms=%u", hal_millis(),
-              hal_zigbee_get_network_status(), hal_zigbee_get_poll_rate_ms());
+    io_res_ok("uptime_ms=%u joined=%d network_data=%d poll_rate_ms=%u", hal_millis(),
+              hal_zigbee_get_network_status(), hal_zigbee_has_network_data(),
+              hal_zigbee_get_poll_rate_ms());
     return 0;
 }
 
@@ -83,8 +87,8 @@ static int cmd_quit(int argc, char **argv) {
 }
 
 static int cmd_net(int argc, char **argv) {
-    if (argc != 2) {
-        fprintf(stderr, "Usage: net <0|1|2>\n");
+    if (argc != 2 && argc != 3) {
+        fprintf(stderr, "Usage: net <0|1|2> [network_data 0|1]\n");
         io_res_err("usage");
         return -1;
     }
@@ -97,6 +101,9 @@ static int cmd_net(int argc, char **argv) {
         return -1;
     }
     stub_zigbee_set_network_status((int)val);
+    if (argc == 3) {
+        stub_zigbee_set_network_data(strcmp(argv[2], "0") != 0);
+    }
     const char *status_str;
     switch ((hal_zigbee_network_status_t)val) {
     case HAL_ZIGBEE_NETWORK_NOT_JOINED:
@@ -113,7 +120,8 @@ static int cmd_net(int argc, char **argv) {
         break;
     }
     printf("Network status: %s\n", status_str);
-    io_res_ok("joined=%ld status=%s", val, status_str);
+    io_res_ok("joined=%ld status=%s network_data=%d", val, status_str,
+              hal_zigbee_has_network_data());
     return 0;
 }
 
@@ -139,6 +147,22 @@ static int cmd_pin(int argc, char **argv) {
     stub_gpio_simulate_input((int)pin, (int)val);
     printf("Pin %ld <= %ld\n", pin, val);
     io_res_ok("pin=%ld value=%ld", pin, val);
+    return 0;
+}
+
+static int cmd_settle_pins(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
+    stub_gpio_settle();
+    io_res_ok(NULL);
+    return 0;
+}
+
+static int cmd_delay_info(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
+    io_res_ok("calls=%u total_ms=%u reads_before_first=%u", stub_delay_calls(),
+              stub_delay_total_ms(), stub_delay_reads_before_first());
     return 0;
 }
 
@@ -204,6 +228,18 @@ static int cmd_zcl_write(int argc, char **argv) {
         return -1;
     }
 
+    // Like the stacks: a string that does not fit the attribute is rejected before it is copied
+    size_t  len       = strlen(argv[4]);
+    uint8_t prefix[2] = { (uint8_t)(len & 0xFF), (uint8_t)((len >> 8) & 0xFF) };
+    if (attr->data_type_id == ZCL_DATA_TYPE_CHAR_STR && len > 0xFF) {
+        prefix[0] = 0xFF; // does not fit whatever the attribute
+    }
+    if (!hal_zigbee_attribute_value_fits(attr, prefix)) {
+        io_res_ok("ep=%d cluster=0x%04X attr=0x%04X status=0x%02X", ep, cl, at,
+                  ZCL_STATUS_INVALID_VALUE_CODE);
+        return 0;
+    }
+
     int ret = stub_app_string_to_attribute_value(attr, argv[4]);
     if (ret != 0) {
         fprintf(stderr, "Failed to parse value for attribute (code %d)\n", ret);
@@ -212,7 +248,8 @@ static int cmd_zcl_write(int argc, char **argv) {
     }
 
     stub_simulate_zigbee_attribute_write(ep, cl, at);
-    io_res_ok("ep=%d cluster=0x%04X attr=0x%04X value=%s", ep, cl, at, argv[4]);
+    io_res_ok("ep=%d cluster=0x%04X attr=0x%04X value=%s status=0x%02X", ep, cl, at, argv[4],
+              ZCL_STATUS_SUCCESS_CODE);
 
     return 0;
 }
@@ -386,6 +423,8 @@ static const SimpleReplCommand kCmds[] = {
     { "net",                 cmd_net                 },
     { "set_pin",             cmd_pin                 },
     { "read_pin",            cmd_read_pin            },
+    { "settle_pins",         cmd_settle_pins         },
+    { "delay_info",          cmd_delay_info          },
     { "zcl_read",            cmd_zcl_read            },
     { "zcl_write",           cmd_zcl_write           },
     { "zcl_list_attrs",      cmd_zcl_list_attrs      },

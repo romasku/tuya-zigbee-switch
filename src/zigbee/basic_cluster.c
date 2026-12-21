@@ -9,6 +9,7 @@
 #include "device_config/nvm_items.h"
 #include "device_config/reset.h"
 #include "hal/nvm.h"
+#include "hal/printf_selector.h"
 #include "hal/tasks.h"
 #include <stddef.h>
 
@@ -34,6 +35,13 @@ void basic_cluster_load_attrs_from_nv();
 void basic_cluster_callback_attr_write_trampoline(uint16_t attribute_id) {
     basic_cluster_store_attrs_to_nv();
     if (attribute_id == ZCL_ATTR_BASIC_DEVICE_CONFIG) {
+        if (device_config_str.size > DEVICE_CONFIG_MAX_LEN) {
+            // Cannot happen through the HALs, which reject a too long string before it is
+            // copied; kept as a second line: keep the stored configuration
+            printf("Config too long (%d), ignored\r\n", device_config_str.size);
+            device_config_read_from_nv();
+            return;
+        }
         device_config_str.data[device_config_str.size] =
             0;              // NULL terminate the string
         device_config_write_to_nv();
@@ -84,6 +92,10 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
                ATTR_READONLY, cluster_revision);
     SETUP_ATTR(11, ZCL_ATTR_BASIC_DEVICE_CONFIG, ZCL_DATA_TYPE_LONG_CHAR_STR,
                ATTR_WRITABLE, device_config_str);
+    // Largest value that may be written: length prefix and DEVICE_CONFIG_MAX_LEN characters.
+    // The last byte of data[] is kept for the closing 0, so the HALs reject a longer string
+    // before the stack copies it.
+    cluster->attr_infos[11].size = sizeof(device_config_str.size) + DEVICE_CONFIG_MAX_LEN;
     SETUP_ATTR(12, ZCL_ATTR_BASIC_MULTI_PRESS_RESET_COUNT, ZCL_DATA_TYPE_UINT8,
                ATTR_WRITABLE, g_multi_press_reset_count);
     if (network_indicator.has_dedicated_led) {

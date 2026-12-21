@@ -35,6 +35,7 @@ int main(int argc, char **argv) {
         { "device-config", required_argument, 0, 'd' },
         { "not-joined",    no_argument,       0, 'j' },
         { "freeze-time",   no_argument,       0, 'f' },
+        { "unsettled-pin", required_argument, 0, 'u' },
         { "help",          no_argument,       0, 'h' },
         {               0,                 0, 0,   0 }
     };
@@ -43,7 +44,7 @@ int main(int argc, char **argv) {
     device_conf_buf[0] = '\0';
     bool joined = true;
     for (;;) {
-        int opt = getopt_long(argc, argv, "d:j:f:h", long_opts, NULL);
+        int opt = getopt_long(argc, argv, "d:j:f:u:h", long_opts, NULL);
         if (opt == -1)
             break;
         switch (opt) {
@@ -56,6 +57,15 @@ int main(int argc, char **argv) {
         case 'f':
             stub_millis_freeze();
             break;
+        case 'u': { // <pin number>:<level read until the line settles>
+            int pin = 0, level = 0;
+            if (sscanf(optarg, "%d:%d", &pin, &level) != 2) {
+                print_usage(argv[0]);
+                return 1;
+            }
+            stub_gpio_set_unsettled((hal_gpio_pin_t)pin, (uint8_t)level);
+            break;
+        }
         case 'h':
         default:
             print_usage(argv[0]);

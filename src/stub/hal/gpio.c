@@ -19,6 +19,11 @@ typedef struct {
 
 static stub_gpio_pin_t gpio_pins[MAX_GPIO_PINS];
 
+// Simulated input lines that read a wrong level until they settle (stub_gpio_settle())
+static uint8_t  unsettled[MAX_GPIO_PINS];
+static uint8_t  unsettled_level[MAX_GPIO_PINS];
+static uint32_t input_reads = 0;
+
 void ensure_valid_input_pin(hal_gpio_pin_t gpio_pin);
 void ensure_valid_output_pin(hal_gpio_pin_t gpio_pin);
 
@@ -31,6 +36,9 @@ void hal_gpio_init(hal_gpio_pin_t gpio_pin, uint8_t is_input,
     gpio_pins[gpio_pin].is_input     = is_input;
     gpio_pins[gpio_pin].pull         = pull;
     gpio_pins[gpio_pin].value        = (pull == HAL_GPIO_PULL_UP) ? 1 : 0;
+    if (is_input && unsettled[gpio_pin]) {
+        gpio_pins[gpio_pin].value = unsettled_level[gpio_pin];
+    }
     gpio_pins[gpio_pin].callback     = NULL;
     gpio_pins[gpio_pin].callback_arg = NULL;
 
@@ -57,6 +65,7 @@ void hal_gpio_clear(hal_gpio_pin_t gpio_pin) {
 uint8_t hal_gpio_read(hal_gpio_pin_t gpio_pin) {
     ensure_valid_input_pin(gpio_pin);
 
+    input_reads++;
     io_log("GPIO", "Read pin %d = %d", gpio_pin, gpio_pins[gpio_pin].value);
     return gpio_pins[gpio_pin].value;
 }
@@ -138,6 +147,33 @@ void stub_gpio_simulate_input(hal_gpio_pin_t gpio_pin, uint8_t value) {
     }
 
     io_log("GPIO", "Simulated input pin %d = %d", gpio_pin, value);
+}
+
+void stub_gpio_set_unsettled(hal_gpio_pin_t gpio_pin, uint8_t level) {
+    if (gpio_pin >= MAX_GPIO_PINS) {
+        io_log("GPIO", "Error: Invalid pin %d for an unsettled input", gpio_pin);
+        return;
+    }
+    unsettled[gpio_pin]       = 1;
+    unsettled_level[gpio_pin] = level;
+}
+
+void stub_gpio_settle(void) {
+    for (int pin = 0; pin < MAX_GPIO_PINS; pin++) {
+        if (!unsettled[pin]) {
+            continue;
+        }
+        unsettled[pin] = 0;
+        if (gpio_pins[pin].initialized && gpio_pins[pin].is_input) {
+            io_log("GPIO", "Input pin %d settles", pin);
+            stub_gpio_simulate_input(
+                pin, (gpio_pins[pin].pull == HAL_GPIO_PULL_UP) ? 1 : 0);
+        }
+    }
+}
+
+uint32_t stub_gpio_input_reads(void) {
+    return input_reads;
 }
 
 uint8_t stub_gpio_get_output(hal_gpio_pin_t gpio_pin) {

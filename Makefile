@@ -84,7 +84,7 @@ board/%:
 PYTHON ?= $(shell command -v python >/dev/null 2>&1 && echo python || echo python3)
 
 # Run pytest tests (requires stub to be built)
-tests: stub/build stub/build_end_device
+tests: stub/build stub/build_end_device stub/build_millis_clock_test
 	$(PYTHON) -m pytest tests/ -v
 
 # Format all C/H files using uncrustify

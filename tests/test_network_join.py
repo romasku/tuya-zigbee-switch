@@ -165,3 +165,48 @@ def test_announces_after_join() -> None:
         device.set_network(HAL_ZIGBEE_NETWORK_JOINED)
 
         device.wait_for_announce()
+
+
+def steering_started(device: Device) -> bool:
+    return device.has_event("zcl_start_network_steering")
+
+
+def test_no_steering_with_network_data() -> None:
+    with StubProc(device_config="A;B;LB0;") as proc:
+        device = Device(proc)
+        device.clear_events()
+
+        # Out of reach of its parent: the stack rejoins, steering would open the network
+        device.set_network(HAL_ZIGBEE_NETWORK_NOT_JOINED, network_data=True)
+        for _ in range(5):
+            device.step_time(1000)
+
+        assert device.status()["joined"] == str(HAL_ZIGBEE_NETWORK_NOT_JOINED)
+        assert not steering_started(device)
+
+        # The network data is gone (left the network): look for a network again
+        device.set_network(HAL_ZIGBEE_NETWORK_NOT_JOINED, network_data=False)
+
+        assert device.status()["joined"] == str(HAL_ZIGBEE_NETWORK_JOINING)
+        assert steering_started(device)
+
+
+def test_steering_without_network_data() -> None:
+    with StubProc(device_config="A;B;LB0;", joined=False) as proc:
+        device = Device(proc)
+
+        status = device.status()
+        assert status["joined"] == str(HAL_ZIGBEE_NETWORK_JOINING)
+        assert status["network_data"] == "0"
+
+
+def test_steering_after_leave() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.clear_events()
+
+        for _ in range(10):  # multi press: leave the network
+            device.click_button("A0")
+
+        assert device.status()["joined"] == str(HAL_ZIGBEE_NETWORK_JOINING)
+        assert steering_started(device)

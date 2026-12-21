@@ -1,7 +1,9 @@
 #ifndef _CLUSTER_COMMON_H_
 #define _CLUSTER_COMMON_H_
 
+// The size field is 8 bits wide: the build fails for a larger attribute
 #define SETUP_ATTR_FOR_TABLE(table, attr_index, attr_id, attr_type, flag_val, attr_data) \
+        (void)sizeof(char[(sizeof(attr_data) <= 255) ? 1 : -1]);                         \
         table[attr_index].attribute_id = attr_id;                                        \
         table[attr_index].data_type_id = attr_type;                                      \
         table[attr_index].flag         = flag_val;                                       \

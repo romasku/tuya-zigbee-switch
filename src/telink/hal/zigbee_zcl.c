@@ -158,9 +158,146 @@ static void zcl_incoming_message_callback(zclIncoming_t *pInHdlrMsg) {
     }
 }
 
+// The stack copies a written string into the attribute storage with the length found in the
+// frame, without checking it against the size of the storage, and it walks the records of a
+// write command without checking them against the length of the frame. A too long string
+// overwrote the variables behind the attribute. Write commands are therefore checked here, before
+// the stack sees them. A rejected frame is rejected as a whole, also when it carries other
+// attributes: a unicast Write Attributes (Undivided) is answered with INVALID_VALUE for the
+// attribute that does not fit, a frame whose records run past its end with a MALFORMED_COMMAND
+// default response; Write Attributes No Response gets no answer.
+
+typedef enum {
+    WRITE_FRAME_OK,
+    WRITE_FRAME_VALUE_TOO_LONG,
+    WRITE_FRAME_MALFORMED,
+} write_frame_check_t;
+
+// Size of a written value as the stack's zcl_getAttrSize() counts it, without reading past the
+// frame. Returns false when the value runs past the end of the frame.
+static bool write_value_size(u8 type, const u8 *value, u16 available, u32 *size) {
+    u32 len;
+
+    if (type == ZCL_DATA_TYPE_LONG_CHAR_STR || type == ZCL_DATA_TYPE_LONG_OCTET_STR) {
+        if (available < 2) {
+            return false;
+        }
+        len = 2u + BUILD_U16(value[0], value[1]);
+    } else if (type == ZCL_DATA_TYPE_CHAR_STR || type == ZCL_DATA_TYPE_OCTET_STR) {
+        if (available < 1) {
+            return false;
+        }
+        len = 1u + value[0];
+    } else if (type == ZCL_DATA_TYPE_STRUCT) {
+        if (available < 1) {
+            return false;
+        }
+        u8 items = value[0];
+        len = 2;
+        for (u8 i = 0; i < items; i++) {
+            if (len >= available) {
+                return false;
+            }
+            len += zcl_getDataTypeLen(value[len]) + 1u;
+        }
+    } else {
+        len = zcl_getDataTypeLen(type);
+    }
+    *size = len;
+    return len <= available;
+}
+
+static write_frame_check_t check_write_records(const apsdeDataInd_t *ind, u16 pos,
+                                               u16 *attr_id) {
+    while (pos < ind->asduLen) {
+        if (ind->asduLen - pos < 3) {
+            return WRITE_FRAME_MALFORMED;
+        }
+        u16 id   = BUILD_U16(ind->asdu[pos], ind->asdu[pos + 1]);
+        u8  type = ind->asdu[pos + 2];
+        pos += 3;
+
+        u32 size;
+        if (!write_value_size(type, &ind->asdu[pos], ind->asduLen - pos, &size)) {
+            return WRITE_FRAME_MALFORMED;
+        }
+        hal_zigbee_attribute *attr = hal_zigbee_find_attribute(
+            hal_endpoints, hal_endpoints_cnt, ind->indInfo.dst_ep, ind->indInfo.cluster_id, id);
+        // The stack itself rejects a read-only attribute or a wrong type without copying
+        if (attr != NULL && attr->flag == ATTR_WRITABLE && attr->data_type_id == type &&
+            !hal_zigbee_attribute_value_fits(attr, &ind->asdu[pos])) {
+            *attr_id = id;
+            return WRITE_FRAME_VALUE_TOO_LONG;
+        }
+        pos += size;
+    }
+    return WRITE_FRAME_OK;
+}
+
+// Returns true when the frame was rejected (and answered where required).
+static bool reject_bad_write(apsdeDataInd_t *ind) {
+    if (ind->asduLen < 1) {
+        return false; // the stack drops it
+    }
+    u8  frame_ctrl   = ind->asdu[0];
+    u16 hdr_len      = (frame_ctrl & ZCL_FRAME_CONTROL_MANU_SPECIFIC) ? 5 : 3;
+    if (ind->asduLen < hdr_len ||
+        (frame_ctrl & ZCL_FRAME_CONTROL_TYPE) != ZCL_FRAME_TYPE_PROFILE_CMD) {
+        return false;
+    }
+    u16 manuf_code = (hdr_len == 5) ? BUILD_U16(ind->asdu[1], ind->asdu[2]) : 0;
+    u8  seq_num    = ind->asdu[hdr_len - 2];
+    u8  cmd        = ind->asdu[hdr_len - 1];
+    if (cmd != ZCL_CMD_WRITE && cmd != ZCL_CMD_WRITE_UNDIVIDED && cmd != ZCL_CMD_WRITE_NO_RSP) {
+        return false;
+    }
+
+    u16 attr_id = 0;
+    write_frame_check_t result = check_write_records(ind, hdr_len, &attr_id);
+    if (result == WRITE_FRAME_OK) {
+        return false;
+    }
+    printf("Write rejected: cluster 0x%04x attr 0x%04x, %d\r\n", ind->indInfo.cluster_id,
+           attr_id, result);
+
+    if (cmd == ZCL_CMD_WRITE_NO_RSP || !UNICAST_MSG(ind)) {
+        return true;
+    }
+    // Response addressed like the stack's own write response
+    epInfo_t dst;
+    TL_SETSTRUCTCONTENT(dst, 0);
+    dst.dstEp             = ind->indInfo.src_ep;
+    dst.profileId         = ind->indInfo.profile_id;
+    dst.dstAddrMode       = APS_SHORT_DSTADDR_WITHEP;
+    dst.dstAddr.shortAddr = ind->indInfo.src_short_addr;
+    dst.txOptions        |= APS_TX_OPT_ACK_TX;
+    if (ind->indInfo.security_status & SECURITY_IN_APSLAYER) {
+        dst.txOptions |= APS_TX_OPT_SECURITY_ENABLED;
+    }
+    u8 dir = (frame_ctrl & ZCL_FRAME_CONTROL_DIRECTION) ? ZCL_FRAME_CLIENT_SERVER_DIR
+                                                         : ZCL_FRAME_SERVER_CLIENT_DIR;
+
+    if (result == WRITE_FRAME_VALUE_TOO_LONG) {
+        u8 rsp[3] = { ZCL_STA_INVALID_VALUE, LO_UINT16(attr_id), HI_UINT16(attr_id) };
+        zcl_sendCmd(ind->indInfo.dst_ep, &dst, ind->indInfo.cluster_id, ZCL_CMD_WRITE_RSP, FALSE,
+                    dir, TRUE, manuf_code, seq_num, sizeof(rsp), rsp);
+    } else {
+        u8 rsp[2] = { cmd, ZCL_STA_MALFORMED_COMMAND };
+        zcl_sendCmd(ind->indInfo.dst_ep, &dst, ind->indInfo.cluster_id, ZCL_CMD_DEFAULT_RSP,
+                    FALSE, dir, TRUE, manuf_code, seq_num, sizeof(rsp), rsp);
+    }
+    return true;
+}
+
+// Owns the indication buffer: zcl_rx_handler() frees it after processing, a rejected frame is
+// freed here.
 static void af_rx_callback(void *arg) {
     if (zcl_activity_callback != NULL) {
         zcl_activity_callback();
+    }
+    if (reject_bad_write((apsdeDataInd_t *)arg)) {
+        ev_buf_free((u8 *)arg);
+        return;
     }
     zcl_rx_handler(arg);
 }
