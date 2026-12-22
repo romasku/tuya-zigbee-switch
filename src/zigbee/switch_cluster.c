@@ -509,6 +509,14 @@ void switch_cluster_load_attrs_from_nv(zigbee_switch_cluster *cluster) {
     cluster->level_move_rate = nv_config_buffer.level_move_rate;
     cluster->binded_mode     = nv_config_buffer.binded_mode;
 
+    // btn_init() already read the contact using the polarity from the config
+    // string, so apply the stored NC polarity and re-evaluate that reading.
+    if (cluster->mode == ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_MOMENTARY_NC) {
+        cluster->button->pressed_when_high = 1;
+        cluster->button->pressed           = cluster->button->debounce_last_state == 1;
+        cluster->button->long_pressed      = cluster->button->pressed;
+    }
+
     // Validate relay_index to prevent out-of-bounds access
     if (relay_clusters_cnt == 0) {
         cluster->relay_index = 0;
