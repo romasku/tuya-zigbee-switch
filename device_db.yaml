@@ -6443,3 +6443,111 @@ SWITCH_ZEMISMART_TS0601_6GANG:
   info: Needs pinout. Secondary MCU. 6-gang!
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/209
   store: https://www.zemismart.com/products/tb26-6
+SWITCH_TUYA_QVMIYXUK_TS0001:
+  human_name: M8-01 1-gang wall switch with backlight (_TZ3000_qvmiyxuk)
+  category: switch
+  power: mains
+  neutral: required
+  output: relay
+  device_type: router
+  stock_model_name: TS0001
+  stock_manufacturer_name: _TZ3000_qvmiyxuk
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0001_1_gang_switch
+  override_z2m_device: null
+  tuya_module: ZT3L
+  mcu_family: Telink
+  mcu: TLSR8258
+  config_str: qvmiyxuk;TS0001-QVMIYXUK;LC3i;SD2u;RD7;IA0i;M;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: 54179
+  firmware_image_type: 47119
+  build: yes
+  status: fully_supported
+  info: Backlight on/off = relay indicator (manual mode); blue LED = network LED
+  threads: null
+  store: null
+SWITCH_TUYA_6AHHKWYH_TS0726_2GANG:
+  human_name: M8-02 2-gang wall switch with backlight (_TZ3002_6ahhkwyh)
+  category: switch
+  power: mains
+  neutral: required
+  output: relay
+  device_type: router
+  stock_model_name: TS0726
+  stock_manufacturer_name: _TZ3002_6ahhkwyh
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0726_2_gang_scene_switch
+  override_z2m_device: null
+  tuya_module: ZT3L
+  mcu_family: Telink
+  mcu: TLSR8258
+  config_str: 6ahhkwyh;TS0726-6AHHKWYH;LC3i;SD2u;RD7;IA0i;SC2u;RC0;M;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: 54179
+  firmware_image_type: 47120
+  build: yes
+  status: fully_supported
+  info: Backlight on/off = relay_left indicator (manual mode); blue LED = network LED
+  threads: null
+  store: null
+SWITCH_TUYA_KQ3KQWJT_TS0726_3GANG:
+  human_name: M8-03 3-gang wall switch with backlight (_TZ3002_kq3kqwjt)
+  category: switch
+  power: mains
+  neutral: required
+  output: relay
+  device_type: router
+  stock_model_name: TS0726
+  stock_manufacturer_name: _TZ3002_kq3kqwjt
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0726_3_gang_scene_switch
+  override_z2m_device: null
+  tuya_module: ZT3L
+  mcu_family: Telink
+  mcu: TLSR8258
+  config_str: kq3kqwjt;TS0726-KQ3KQWJT;LC3i;SD2u;RD7;IA0i;SC2u;RC0;SB4u;RB5;M;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: 54179
+  firmware_image_type: 47121
+  build: yes
+  status: fully_supported
+  info: Backlight on/off = relay_left indicator (manual mode); blue LED = network LED
+  threads: null
+  store: null
+SWITCH_TUYA_UMDKR64X_TS0726_4GANG:
+  human_name: M8-04 4-gang wall switch with backlight (_TZ3002_umdkr64x)
+  category: switch
+  power: mains
+  neutral: required
+  output: relay
+  device_type: router
+  stock_model_name: TS0726
+  stock_manufacturer_name: _TZ3002_umdkr64x
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0726_4_gang_scene_switch
+  override_z2m_device: null
+  tuya_module: ZT3L
+  mcu_family: Telink
+  mcu: TLSR8258
+  config_str: umdkr64x;TS0726-UMDKR64X;LC3i;SD2u;RD7;IA0i;SC2u;RC0;SB4u;RB5;SD4u;RC4;M;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: 54179
+  firmware_image_type: 47122
+  build: yes
+  status: fully_supported
+  info: Backlight on/off = relay_0 indicator (manual mode); blue LED = network LED
+  threads: null
+  store: null
