@@ -36,6 +36,16 @@ void relay_cluster_handle_startup_mode(zigbee_relay_cluster *cluster);
 
 void sync_indicator_led(zigbee_relay_cluster *cluster);
 
+// The SDK sends a relay change's report from its reporting timer and drops it
+// without a retry if that send fails, e.g. right after a press's bound
+// commands. The coordinator then keeps a stale state until the max reporting
+// interval. So every change is reported again directly, twice.
+#define RELAY_REPORT_RESEND_FIRST_MS       500
+#define RELAY_REPORT_RESEND_INTERVAL_MS    1500
+#define RELAY_REPORT_RESENDS               2
+
+static void relay_cluster_resend_report(void *arg);
+
 zigbee_relay_cluster *relay_cluster_by_endpoint[10];
 
 void relay_cluster_callback_attr_write_trampoline(uint8_t endpoint,
@@ -57,6 +67,10 @@ void relay_cluster_add_to_endpoint(zigbee_relay_cluster *cluster,
     relay_cluster_by_endpoint[endpoint->endpoint] = cluster;
     cluster->endpoint = endpoint->endpoint;
     relay_cluster_load_attrs_from_nv(cluster);
+
+    cluster->report_resend_task.handler = relay_cluster_resend_report;
+    cluster->report_resend_task.arg     = cluster;
+    hal_tasks_init(&cluster->report_resend_task);
 
     cluster->relay->callback_param = cluster;
     cluster->relay->on_change      = (relay_callback_t)relay_cluster_on_relay_change;
@@ -203,6 +217,26 @@ void relay_cluster_on_relay_change(zigbee_relay_cluster *cluster,
     if (cluster->startup_mode == ZCL_START_UP_ONOFF_SET_ONOFF_TOGGLE ||
         cluster->startup_mode == ZCL_START_UP_ONOFF_SET_ONOFF_TO_PREVIOUS) {
         relay_cluster_store_attrs_to_nv(cluster);
+    }
+
+    cluster->report_resends_left = RELAY_REPORT_RESENDS;
+    hal_tasks_unschedule(&cluster->report_resend_task);
+    hal_tasks_schedule(&cluster->report_resend_task,
+                       RELAY_REPORT_RESEND_FIRST_MS);
+}
+
+static void relay_cluster_resend_report(void *arg) {
+    zigbee_relay_cluster *cluster = (zigbee_relay_cluster *)arg;
+    uint8_t on = cluster->relay->on;
+
+    // Goes to the endpoint's bindings, as the SDK's report does; a no-op
+    // when not joined
+    hal_zigbee_send_report_attr(cluster->endpoint, ZCL_CLUSTER_ON_OFF,
+                                ZCL_ATTR_ONOFF, ZCL_DATA_TYPE_BOOLEAN, &on, 1);
+
+    if (--cluster->report_resends_left > 0) {
+        hal_tasks_schedule(&cluster->report_resend_task,
+                           RELAY_REPORT_RESEND_INTERVAL_MS);
     }
 }
 
