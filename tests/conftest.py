@@ -309,6 +309,17 @@ class Device:
     def clear_events(self) -> None:
         self._events.clear()
 
+    def report_sends(self, ep: int, cluster: int, attr: int) -> list[bytes]:
+        """Payloads of the direct attribute reports sent so far."""
+        return [
+            bytes.fromhex(e.payload["data_hex"])
+            for e in self._events
+            if e.kind == "zcl_report_send"
+            and int(e.payload["ep"]) == ep
+            and int(e.payload["cluster"], 16) == cluster
+            and int(e.payload["attr"], 16) == attr
+        ]
+
     def wait_for_attr_change(
         self,
         ep: int,

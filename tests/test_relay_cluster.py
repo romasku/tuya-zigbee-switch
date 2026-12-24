@@ -3,7 +3,7 @@ from typing import Iterator
 import pytest
 
 from tests.client import StubProc
-from tests.conftest import Device, RelayButtonPair
+from tests.conftest import Device, RelayButtonPair, ensure_never_true, wait_for
 from tests.test_network_join import (
     HAL_ZIGBEE_NETWORK_JOINED,
     HAL_ZIGBEE_NETWORK_NOT_JOINED,
@@ -17,6 +17,8 @@ from tests.zcl_consts import (
     ZCL_CMD_ONOFF_OFF,
     ZCL_CMD_ONOFF_ON,
     ZCL_CMD_ONOFF_TOGGLE,
+    ZCL_ONOFF_CONFIGURATION_RELAY_MODE_SHORT,
+    ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_MOMENTARY,
     ZCL_ONOFF_INDICATOR_MODE_MANUAL,
     ZCL_ONOFF_INDICATOR_MODE_OPPOSITE,
     ZCL_ONOFF_INDICATOR_MODE_SAME,
@@ -354,3 +356,86 @@ def test_relay_cluster_startup_attr(
 
         assert device.zcl_relay_get(endpoint) == ("1" if after_state else "0")
         assert device.get_gpio("B0") == after_state
+
+
+def relay_reports(device: Device, endpoint: int) -> list[bytes]:
+    return device.report_sends(endpoint, ZCL_CLUSTER_ON_OFF, ZCL_ATTR_ONOFF)
+
+
+def expect_relay_reports(device: Device, endpoint: int, expected: list[bytes]) -> None:
+    wait_for(lambda: relay_reports(device, endpoint) == expected)
+    ensure_never_true(lambda: relay_reports(device, endpoint) != expected, timeout=0.2)
+
+
+def test_relay_change_is_reported_again_twice(
+    device: Device, relay_button_pair: RelayButtonPair
+):
+    """The SDK's own report can be lost with no retry; two direct ones follow."""
+    ep = relay_button_pair.relay_endpoint
+    device.zcl_relay_on(ep)
+    device.clear_events()
+
+    device.step_time(499)
+    expect_relay_reports(device, ep, [])
+    device.step_time(1)
+    expect_relay_reports(device, ep, [b"\x01"])
+    device.step_time(1500)
+    expect_relay_reports(device, ep, [b"\x01", b"\x01"])
+    device.step_time(10000)
+    expect_relay_reports(device, ep, [b"\x01", b"\x01"])
+
+
+def test_relay_short_press_is_reported_again(
+    device: Device, relay_button_pair: RelayButtonPair
+):
+    """The case that loses the report in the field: momentary, relay on short press."""
+    device.zcl_switch_mode_set(
+        relay_button_pair.switch_endpoint, ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_MOMENTARY
+    )
+    device.zcl_switch_relay_mode_set(
+        relay_button_pair.switch_endpoint, ZCL_ONOFF_CONFIGURATION_RELAY_MODE_SHORT
+    )
+    ep = relay_button_pair.relay_endpoint
+    device.zcl_relay_off(ep)
+    device.step_time(500)
+    device.step_time(1500)
+    expect_relay_reports(device, ep, [b"\x00", b"\x00"])
+    device.clear_events()
+
+    device.click_button(relay_button_pair.button_pin)
+    assert device.zcl_relay_get(ep) == "1"
+    device.step_time(500)
+    expect_relay_reports(device, ep, [b"\x01"])
+    device.step_time(1500)
+    expect_relay_reports(device, ep, [b"\x01", b"\x01"])
+
+
+def test_relay_change_within_the_resends_restarts_them_with_the_new_state(
+    device: Device, relay_button_pair: RelayButtonPair
+):
+    ep = relay_button_pair.relay_endpoint
+    device.zcl_relay_on(ep)
+    device.step_time(500)
+    expect_relay_reports(device, ep, [b"\x01"])
+    device.clear_events()
+
+    device.zcl_relay_off(ep)
+    device.step_time(499)
+    expect_relay_reports(device, ep, [])
+    device.step_time(1)
+    expect_relay_reports(device, ep, [b"\x00"])
+    device.step_time(1500)
+    expect_relay_reports(device, ep, [b"\x00", b"\x00"])
+    device.step_time(10000)
+    expect_relay_reports(device, ep, [b"\x00", b"\x00"])
+
+
+def test_relay_change_is_not_reported_again_when_not_joined(
+    device: Device, relay_button_pair: RelayButtonPair
+):
+    device.set_network(HAL_ZIGBEE_NETWORK_NOT_JOINED)
+    ep = relay_button_pair.relay_endpoint
+    device.clear_events()
+    device.zcl_relay_on(ep)
+    device.step_time(5000)
+    expect_relay_reports(device, ep, [])

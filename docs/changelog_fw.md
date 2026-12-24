@@ -8,6 +8,14 @@ Please describe what you are working on, under ## Upcoming
 
 ------------------------------------------------------->
 
+## Upcoming
+
+### Fixes
+
+- Relay state is reported again twice (0.5 s and 2 s after a change) with a direct report.
+  The SDK drops a pending report without a retry when its send fails, e.g. right after a press's
+  bound commands, which left the coordinator with a stale relay state (#74, #301, #548).
+
 ## 1.1.3
 
 ### Features
