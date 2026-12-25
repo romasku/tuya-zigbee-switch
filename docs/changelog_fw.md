@@ -8,6 +8,14 @@ Please describe what you are working on, under ## Upcoming
 
 ------------------------------------------------------->
 
+## Upcoming
+
+### Fixes
+
+- **Telink routers ignore route requests over one-way links**, as the Zigbee spec requires (nwkSymLink).
+  The SDK skipped this check, so a switch could route straight to a device that doesn't hear it,
+  and bound commands sent that way were lost without the route ever being repaired.
+
 ## 1.1.3
 
 ### Features
