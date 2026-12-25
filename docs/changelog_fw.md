@@ -8,6 +8,10 @@ Please describe what you are working on, under ## Upcoming
 
 ------------------------------------------------------->
 
+## Upcoming
+
+- Add support for the Tuya TS0011 1-gang switch (`_TZ3000_hkyordpv`, MA04-12).
+
 ## 1.1.3
 
 ### Features
