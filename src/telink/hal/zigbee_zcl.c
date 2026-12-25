@@ -143,7 +143,30 @@ static cluster_forAppCb_t get_cmd_callback_by_cluster_id(u16 cluster_id) {
     return NULL;
 }
 
+static hal_attribute_report_callback_t attribute_report_callback = NULL;
+
+void hal_zigbee_register_on_attribute_report_callback(
+    hal_attribute_report_callback_t callback) {
+    attribute_report_callback = callback;
+}
+
 static void zcl_incoming_message_callback(zclIncoming_t *pInHdlrMsg) {
+    if (pInHdlrMsg->hdr.cmd == ZCL_CMD_REPORT) {
+        if (attribute_report_callback == NULL || pInHdlrMsg->attrCmd == NULL) {
+            return;
+        }
+        zclReportCmd_t *reportCmd = (zclReportCmd_t *)pInHdlrMsg->attrCmd;
+        for (u8 i = 0; i < reportCmd->numAttr; i++) {
+            attribute_report_callback(pInHdlrMsg->msg->indInfo.dst_ep,
+                                      pInHdlrMsg->msg->indInfo.cluster_id,
+                                      pInHdlrMsg->msg->indInfo.src_short_addr,
+                                      pInHdlrMsg->msg->indInfo.src_ep,
+                                      reportCmd->attrList[i].attrID,
+                                      reportCmd->attrList[i].dataType,
+                                      reportCmd->attrList[i].attrData);
+        }
+        return;
+    }
     if (pInHdlrMsg->hdr.cmd == ZCL_CMD_WRITE ||
         pInHdlrMsg->hdr.cmd == ZCL_CMD_WRITE_NO_RSP) {
         if (attribute_change_callback == NULL) {

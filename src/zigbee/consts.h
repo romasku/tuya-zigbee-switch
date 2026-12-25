@@ -91,6 +91,7 @@
 // WindowCovering cluster
 #define ZCL_ATTR_WINDOW_COVERING_TYPE                                0x0000
 #define ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_PERCENTAGE    0x0008
+#define ZCL_ATTR_WINDOW_COVERING_OPERATIONAL_STATUS                  0x000a
 #define ZCL_ATTR_WINDOW_COVERING_MOVING                              0xff00
 #define ZCL_ATTR_WINDOW_COVERING_MOTOR_REVERSAL                      0xff01
 #define ZCL_ATTR_WINDOW_COVERING_OPEN_TIME                           0xff02

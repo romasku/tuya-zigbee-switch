@@ -229,9 +229,12 @@ const romasku = {
                         } 
                     } else if (part[0] == 'X') {
                         validatePin(part.slice(1,3));
-                        validatePin(part.slice(3,5));
-                        if (!["u", "U", "d", "f"].includes(part[5])) {
-                            throw new Error(`Pull up down ${part[5]} is invalid. Valid options are u, U, d, f`);
+                        // X<open pin><close pin><pull> (two buttons) or X<pin><pull> (one button)
+                        const twoButtons = /^X[A-D]\d[A-D]\d/.test(part);
+                        if (twoButtons) validatePin(part.slice(3,5));
+                        const pull = twoButtons ? part[5] : part[3];
+                        if (!["u", "U", "d", "f"].includes(pull)) {
+                            throw new Error(`Pull up down ${pull} is invalid. Valid options are u, U, d, f`);
                         }
                     } else if (part[0] == 'C') {
                         validatePin(part.slice(1,3));

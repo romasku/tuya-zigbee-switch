@@ -168,6 +168,16 @@ void hal_zigbee_register_on_attribute_change_callback(
     attribute_change_callback = callback;
 }
 
+// Incoming attribute reports are not routed to the application on Silicon Labs
+// yet; single-button cover switches fall back to their command-only cycle there.
+static hal_attribute_report_callback_t attribute_report_callback = NULL;
+
+void hal_zigbee_register_on_attribute_report_callback(
+    hal_attribute_report_callback_t callback) {
+    attribute_report_callback = callback;
+    (void)attribute_report_callback;
+}
+
 void hal_zigbee_register_on_zcl_activity_callback(
     hal_zcl_activity_callback_t callback) {
     zcl_activity_callback = callback;

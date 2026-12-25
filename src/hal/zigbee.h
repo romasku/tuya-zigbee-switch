@@ -119,6 +119,32 @@ typedef void (*hal_attribute_change_callback_t)(uint8_t endpoint,
 void hal_zigbee_register_on_attribute_change_callback(
     hal_attribute_change_callback_t callback);
 
+/**
+ * Function called when an attribute report is received from another device
+ * (for example a cover reporting its lift position to a bound cover switch).
+ * @param endpoint     Local endpoint the report was addressed to
+ * @param cluster_id   Cluster of the reported attribute
+ * @param src_addr     Short network address of the reporting device
+ * @param src_endpoint Endpoint of the reporting device
+ * @param attribute_id Reported attribute
+ * @param data_type    ZCL data type of the value
+ * @param value        Pointer to the raw attribute value (little endian)
+ */
+typedef void (*hal_attribute_report_callback_t)(uint8_t endpoint,
+                                                uint16_t cluster_id,
+                                                uint16_t src_addr,
+                                                uint8_t src_endpoint,
+                                                uint16_t attribute_id,
+                                                uint8_t data_type,
+                                                const uint8_t *value);
+
+/**
+ * Register callback for attribute reports received from the network
+ * @param callback Function to call for every reported attribute
+ */
+void hal_zigbee_register_on_attribute_report_callback(
+    hal_attribute_report_callback_t callback);
+
 /** Zigbee command direction (client sends commands, server responds) */
 typedef enum {
     HAL_ZIGBEE_DIR_CLIENT_TO_SERVER = 0,

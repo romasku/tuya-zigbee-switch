@@ -31,6 +31,7 @@ static hal_zigbee_network_status_t network_status =
     HAL_ZIGBEE_NETWORK_NOT_JOINED;
 static hal_attribute_change_callback_t attr_change_callback  = NULL;
 static hal_zcl_activity_callback_t     zcl_activity_callback = NULL;
+static hal_attribute_report_callback_t attr_report_callback  = NULL;
 static uint32_t poll_rate_ms = 0;
 
 static stub_binding_t bindings[MAX_BINDINGS];
@@ -129,6 +130,12 @@ void hal_zigbee_register_on_attribute_change_callback(
     hal_attribute_change_callback_t callback) {
     attr_change_callback = callback;
     io_log("ZIGBEE", "Registered attribute change callback");
+}
+
+void hal_zigbee_register_on_attribute_report_callback(
+    hal_attribute_report_callback_t callback) {
+    attr_report_callback = callback;
+    io_log("ZIGBEE", "Registered attribute report callback");
 }
 
 void hal_zigbee_register_on_zcl_activity_callback(
@@ -315,5 +322,19 @@ void stub_simulate_zigbee_attribute_write(uint8_t endpoint, uint16_t cluster_id,
 
     if (attr_change_callback) {
         attr_change_callback(endpoint, cluster_id, attribute_id);
+    }
+}
+
+void stub_simulate_zigbee_attribute_report(uint8_t endpoint, uint16_t cluster_id,
+                                           uint16_t src_addr, uint8_t src_endpoint,
+                                           uint16_t attribute_id, uint8_t data_type,
+                                           const uint8_t *value) {
+    if (zcl_activity_callback != NULL) {
+        zcl_activity_callback();
+    }
+
+    if (attr_report_callback) {
+        attr_report_callback(endpoint, cluster_id, src_addr, src_endpoint,
+                             attribute_id, data_type, value);
     }
 }
