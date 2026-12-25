@@ -6279,6 +6279,33 @@ SWITCH_TUYA_CN_TS0004:
   info: Needs netled on A0
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/181
   store: null
+SWITCH_TUYA_HKYORDPV_TS0011:
+  human_name: Tuya 1-gang switch (MA04-12)
+  category: switch
+  power: mains
+  neutral: null
+  output: relay
+  device_type: end_device
+  stock_model_name: TS0011
+  stock_manufacturer_name: _TZ3000_hkyordpv
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0011
+  override_z2m_device: null
+  tuya_module: ZT3L
+  mcu_family: Telink
+  mcu: TLSR8258
+  config_str: hkyordpv;TS0011-HK;SC2u;RC3;IB1;M;D30;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: 54179
+  firmware_image_type: 47119
+  build: yes
+  status: fully_supported
+  info: Tested with ZHA on MA04-12 LG0324. Indicator LED on TX (PB1).
+  threads: null
+  store: null
 SWITCH_TUYA_TOUCH_TS0003:
   human_name: Tuya 3-gang touch switch
   category: switch
