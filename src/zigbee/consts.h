@@ -16,6 +16,7 @@
 #define ZCL_CLUSTER_OTA_BOOTLOAD              0x0019
 #define ZCL_CLUSTER_WINDOW_COVERING           0x0102
 #define ZCL_CLUSTER_COVER_SWITCH_CONFIG       0xFC01
+#define ZCL_CLUSTER_SONOFF_EWELINK            0xFC11  // SONOFF manufacturer cluster (MINI-ZBRBS)
 
 
 // Attributes
@@ -91,7 +92,9 @@
 // WindowCovering cluster
 #define ZCL_ATTR_WINDOW_COVERING_TYPE                                0x0000
 #define ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_PERCENTAGE    0x0008
+#define ZCL_ATTR_WINDOW_COVERING_OPERATIONAL_STATUS                  0x000a
 #define ZCL_ATTR_WINDOW_COVERING_MOVING                              0xff00
+#define ZCL_ATTR_SONOFF_MOTOR_RUN_STATUS                             0x5013  // cluster 0xFC11, uint8: 0 stopped, 1 opening, 2 closing
 #define ZCL_ATTR_WINDOW_COVERING_MOTOR_REVERSAL                      0xff01
 #define ZCL_ATTR_WINDOW_COVERING_OPEN_TIME                           0xff02
 #define ZCL_ATTR_WINDOW_COVERING_CLOSE_TIME                          0xff03

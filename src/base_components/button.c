@@ -65,6 +65,9 @@ void btn_update_debounced(button_t *button, uint8_t is_pressed,
         if (button->on_press != NULL) {
             button->on_press(button->callback_param);
         }
+        if (button->extra_listener != NULL && button->extra_listener->on_press != NULL) {
+            button->extra_listener->on_press(button->extra_listener->callback_param);
+        }
         if (changed_at - button->released_at_ms < button->multi_press_duration_ms) {
             button->multi_press_cnt += 1;
             printf("Multi press detected: %d\r\n", button->multi_press_cnt);
@@ -82,6 +85,9 @@ void btn_update_debounced(button_t *button, uint8_t is_pressed,
         if (button->on_release != NULL) {
             button->on_release(button->callback_param);
         }
+        if (button->extra_listener != NULL && button->extra_listener->on_release != NULL) {
+            button->extra_listener->on_release(button->extra_listener->callback_param);
+        }
     }
     button->pressed = is_pressed;
 
@@ -92,6 +98,9 @@ void btn_update_debounced(button_t *button, uint8_t is_pressed,
         printf("Long press detected\r\n");
         if (button->on_long_press != NULL) {
             button->on_long_press(button->callback_param);
+        }
+        if (button->extra_listener != NULL && button->extra_listener->on_long_press != NULL) {
+            button->extra_listener->on_long_press(button->extra_listener->callback_param);
         }
     }
 }

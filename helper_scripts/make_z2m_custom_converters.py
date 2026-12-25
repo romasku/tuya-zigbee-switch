@@ -45,6 +45,8 @@ if __name__ == "__main__":
         indicators_cnt = 0
         has_dedicated_net_led = False
         has_battery_cluster = False
+        switch_pins = [p[1:3] for p in peripherals if p[:1] == "S"]
+        single_cover_switch_pins = set()
         for peripheral in peripherals:
             if peripheral == "M":
                 continue
@@ -57,6 +59,12 @@ if __name__ == "__main__":
             if peripheral[0] == "S":
                 switch_cnt += 1
             if peripheral[0] == "X":
+                # X<pin><pull>: one button. On a switch's pin it lives on that switch's
+                # endpoint (no endpoint of its own); one per button.
+                if not peripheral[4:5].isdigit():
+                    if peripheral[1:3] in switch_pins or peripheral[1:3] in single_cover_switch_pins:
+                        continue
+                    single_cover_switch_pins.add(peripheral[1:3])
                 cover_switch_cnt += 1
             if peripheral[0] == "C":
                 cover_cnt += 1
