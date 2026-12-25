@@ -58,11 +58,14 @@ uint8_t relay_clusters_cnt = 0;
 
 zigbee_cover_switch_cluster cover_switch_clusters[3];
 uint8_t cover_switch_clusters_cnt = 0;
+#define COVER_SWITCH_SLOTS    (sizeof(cover_switch_clusters) / sizeof(cover_switch_clusters[0]))
 
 zigbee_cover_cluster cover_clusters[3];
 uint8_t cover_clusters_cnt = 0;
 
-hal_zigbee_cluster  clusters[32];
+// Worst case: Basic + OTA, 4 switches x 4, 4 relays x 3, 3 single-button cover switches sharing switch
+// buttons x 2 = 36
+hal_zigbee_cluster  clusters[48];
 hal_zigbee_endpoint endpoints[10];
 
 uint16_t relay_pulse_ms = 100;
@@ -234,6 +237,48 @@ void parse_config() {
 
             relays_cnt++;
             relay_clusters_cnt++;
+        } else if (entry[0] == 'X' && (entry[4] < '0' || entry[4] > '9')) {
+            // Single-button cover switch: X<pin><pull>, e.g. "XD2u".
+            // If the pin already belongs to a switch ("S"), share its button.
+            hal_gpio_pin_t pin    = hal_gpio_parse_pin(entry + 1);
+            button_t *     button = NULL;
+            uint8_t        shared = 0;
+            for (int index = 0; index < buttons_cnt; index++) {
+                if (buttons[index].pin == pin) {
+                    button = &buttons[index];
+                    shared = 1;
+                    break;
+                }
+            }
+            uint8_t duplicate = 0;
+            for (int index = 0; index < cover_switch_clusters_cnt; index++) {
+                if (button != NULL && cover_switch_clusters[index].open_button == button) {
+                    duplicate = 1;  // one blind button per physical button
+                }
+            }
+            if (duplicate || cover_switch_clusters_cnt >= COVER_SWITCH_SLOTS) {
+                printf("Ignoring cover switch entry %s\r\n", entry);
+                continue;
+            }
+            if (button == NULL) {
+                hal_gpio_pull_t pull = hal_gpio_parse_pull(entry + 3);
+                hal_gpio_init(pin, 1, pull);
+                buttons[buttons_cnt].pin = pin;
+                buttons[buttons_cnt].long_press_duration_ms  = 800;
+                buttons[buttons_cnt].multi_press_duration_ms = 800;
+                buttons[buttons_cnt].debounce_delay_ms       = debounce_ms;
+                buttons[buttons_cnt].on_multi_press          = on_multi_press_reset;
+                if (entry[3] == 'd' || entry[3] == 'D')
+                    buttons[buttons_cnt].pressed_when_high = 1;
+                button = &buttons[buttons_cnt++];
+            }
+            cover_switch_clusters[cover_switch_clusters_cnt].open_button      = button;
+            cover_switch_clusters[cover_switch_clusters_cnt].close_button     = button;
+            cover_switch_clusters[cover_switch_clusters_cnt].single_button    = 1;
+            cover_switch_clusters[cover_switch_clusters_cnt].shared_button    = shared;
+            cover_switch_clusters[cover_switch_clusters_cnt].cover_switch_idx =
+                cover_switch_clusters_cnt;
+            cover_switch_clusters_cnt++;
         } else if (entry[0] == 'X') {
             hal_gpio_pin_t  open_pin  = hal_gpio_parse_pin(entry + 1);
             hal_gpio_pin_t  close_pin = hal_gpio_parse_pin(entry + 3);
@@ -302,8 +347,30 @@ void parse_config() {
            switch_clusters_cnt, relay_clusters_cnt, cover_switch_clusters_cnt,
            cover_clusters_cnt);
 
+    // A single-button cover switch whose button belongs to a switch ("S" on the same pin) lives on that
+    // switch's endpoint instead of an endpoint of its own. The Telink stack has room for 8 endpoints
+    // (MAX_ACTIVE_EP_NUMBER), which a 4-gang switch already fills with 4 switches and 4 relays.
+    int8_t  cover_switch_host[COVER_SWITCH_SLOTS];
+    uint8_t own_cover_switches_cnt = 0;
+    for (int c = 0; c < cover_switch_clusters_cnt; c++) {
+        cover_switch_host[c]            = -1;
+        cover_switch_clusters[c].hosted = 0;
+        if (cover_switch_clusters[c].single_button && cover_switch_clusters[c].shared_button) {
+            for (int sw = 0; sw < switch_clusters_cnt; sw++) {
+                if (switch_clusters[sw].button == cover_switch_clusters[c].open_button) {
+                    cover_switch_host[c]            = sw;
+                    cover_switch_clusters[c].hosted = 1;
+                    break;
+                }
+            }
+        }
+        if (cover_switch_host[c] < 0) {
+            own_cover_switches_cnt++;
+        }
+    }
+
     uint8_t total_endpoints = switch_clusters_cnt + relay_clusters_cnt +
-                              cover_switch_clusters_cnt + cover_clusters_cnt;
+                              own_cover_switches_cnt + cover_clusters_cnt;
 
     hal_zigbee_cluster *cluster_ptr = clusters;
 
@@ -354,6 +421,11 @@ void parse_config() {
             endpoints[index].clusters = cluster_ptr;
         }
         switch_cluster_add_to_endpoint(&switch_clusters[index], &endpoints[index]);
+        for (int c = 0; c < cover_switch_clusters_cnt; c++) {
+            if (cover_switch_host[c] == index) {
+                cover_switch_cluster_add_to_endpoint(&cover_switch_clusters[c], &endpoints[index]);
+            }
+        }
     }
     for (int index = 0; index < relay_clusters_cnt; index++) {
         if (switch_clusters_cnt + index != 0) {
@@ -368,17 +440,22 @@ void parse_config() {
     }
 
     int cover_switch_base = switch_clusters_cnt + relay_clusters_cnt;
+    int own_index         = 0;
     for (int index = 0; index < cover_switch_clusters_cnt; index++) {
-        if (cover_switch_base + index != 0) {
-            cluster_ptr += endpoints[cover_switch_base + index - 1].cluster_count;
-            endpoints[cover_switch_base + index].clusters = cluster_ptr;
+        if (cover_switch_host[index] >= 0) {
+            continue;  // on its switch's endpoint
+        }
+        int ep_index = cover_switch_base + own_index++;
+        if (ep_index != 0) {
+            cluster_ptr += endpoints[ep_index - 1].cluster_count;
+            endpoints[ep_index].clusters = cluster_ptr;
         }
         cover_switch_cluster_add_to_endpoint(&cover_switch_clusters[index],
-                                             &endpoints[cover_switch_base + index]);
+                                             &endpoints[ep_index]);
     }
 
     int cover_base =
-        switch_clusters_cnt + relay_clusters_cnt + cover_switch_clusters_cnt;
+        switch_clusters_cnt + relay_clusters_cnt + own_cover_switches_cnt;
     for (int index = 0; index < cover_clusters_cnt; index++) {
         if (cover_base + index != 0) {
             cluster_ptr += endpoints[cover_base + index - 1].cluster_count;

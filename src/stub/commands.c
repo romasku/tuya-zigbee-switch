@@ -217,6 +217,33 @@ static int cmd_zcl_write(int argc, char **argv) {
     return 0;
 }
 
+static int cmd_zcl_report(int argc, char **argv) {
+    if (argc < 6 || argc > 8) {
+        fprintf(stderr,
+                "Usage: zcl_report <ep:dec> <cluster:hex> <attr:hex> <type:hex> "
+                "<value:dec> [src_addr:hex] [src_ep:dec]\n");
+        io_res_err("usage");
+        return -1;
+    }
+    uint8_t  ep, src_ep = 1;
+    uint16_t cl, at, type, src_addr = 0x1234;
+    if (parse_u8_dec(argv[1], &ep) || parse_u16_hex(argv[2], &cl) ||
+        parse_u16_hex(argv[3], &at) || parse_u16_hex(argv[4], &type) ||
+        (argc > 6 && parse_u16_hex(argv[6], &src_addr)) ||
+        (argc > 7 && parse_u8_dec(argv[7], &src_ep))) {
+        fprintf(stderr, "Bad args\n");
+        io_res_err("bad_args");
+        return -1;
+    }
+    long    v        = strtol(argv[5], NULL, 10);
+    uint8_t value[4] = { (uint8_t)(v & 0xFF),         (uint8_t)((v >> 8) & 0xFF),
+                         (uint8_t)((v >> 16) & 0xFF), (uint8_t)((v >> 24) & 0xFF) };
+    stub_simulate_zigbee_attribute_report(ep, cl, src_addr, src_ep, at, (uint8_t)type, value);
+    io_res_ok("ep=%d cluster=0x%04X attr=0x%04X src=0x%04X/%d value=%ld", ep, cl, at,
+              src_addr, src_ep, v);
+    return 0;
+}
+
 static int cmd_read_pin(int argc, char **argv) {
     if (argc != 2) {
         fprintf(stderr, "Usage: read_pin <pin>\n");
@@ -388,6 +415,7 @@ static const SimpleReplCommand kCmds[] = {
     { "read_pin",            cmd_read_pin            },
     { "zcl_read",            cmd_zcl_read            },
     { "zcl_write",           cmd_zcl_write           },
+    { "zcl_report",          cmd_zcl_report          },
     { "zcl_list_attrs",      cmd_zcl_list_attrs      },
     { "zcl_cmd",             cmd_zcl_cmd             },
     { "zcl_cmd_no_activity", cmd_zcl_cmd_no_activity },
