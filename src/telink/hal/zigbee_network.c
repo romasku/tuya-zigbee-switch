@@ -11,6 +11,9 @@
 #include "hal/zigbee.h"
 #include "telink_zigbee_hal.h"
 #include "version_cfg.h"
+#ifdef ZB_ROUTER_ROLE
+#include "patch_sdk/nwk_route_req_symlink.h"
+#endif
 
 // Forward definitions
 void bdb_init_callback(u8 status, u8 joinedNetwork);
@@ -196,6 +199,9 @@ uint32_t hal_zigbee_get_poll_rate_ms(void) {
 
 void telink_zigbee_hal_network_init(void) {
     zb_init();
+#ifdef ZB_ROUTER_ROLE
+    nwk_route_req_symlink_init();
+#endif
     zb_zdoCbRegister(&zdo_callbacks);
     af_powerDescPowerModeUpdate(POWER_MODE_RECEIVER_COMES_PERIODICALLY);
 }

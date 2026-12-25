@@ -42,6 +42,9 @@ TLSRPGM_TOOL := $(TELINK_TOOLS_DIR)/tlsrpgm/TlsrPgm.py
 ifeq ($(DEVICE_TYPE), router)
 	TEL_CHIP := -DMCU_CORE_8258=1 -DROUTER=1 -DMCU_STARTUP_8258=1
 	LIBS := -ldrivers_8258 -lzb_router
+	# Route requests over one-way links get ignored (patch_sdk/nwk_route_req_symlink.c)
+	ROUTER_SOURCES := patch_sdk/nwk_route_req_symlink.c
+	ROUTER_LNK_FLAGS := --wrap=nwkRouteReqCmdHandler
 endif
 
 ifeq ($(DEVICE_TYPE), end_device)
@@ -67,7 +70,7 @@ GCC_FLAGS := \
 	-MMD \
 	-MP
 
-LNK_FLAGS := --gc-sections -nostartfiles 
+LNK_FLAGS := --gc-sections -nostartfiles $(ROUTER_LNK_FLAGS)
 
 ASM_FLAGS := \
 	-fomit-frame-pointer \
@@ -141,7 +144,8 @@ TELINK_SOURCES := \
 	custom_zcl/zcl_onoff_configuration.c \
 	custom_zcl/zcl_cover_switch_config.c \
 	custom_zcl/zcl_window_covering_custom.c \
-	patch_sdk/drv_nv.c
+	patch_sdk/drv_nv.c \
+	$(ROUTER_SOURCES)
 
 # Common source files (shared with Silicon Labs build)
 COMMON_SOURCES := \
