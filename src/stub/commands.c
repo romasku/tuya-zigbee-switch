@@ -150,6 +150,40 @@ static int cmd_zcl_list_attrs(int argc, char **argv) {
     return 0;
 }
 
+static int cmd_zcl_has_cluster(int argc, char **argv) {
+    if (argc != 3) {
+        fprintf(stderr, "Usage: zcl_has_cluster <ep:dec> <cluster:hex>\n");
+        io_res_err("usage");
+        return -1;
+    }
+    uint8_t  ep;
+    uint16_t cl;
+    if (parse_u8_dec(argv[1], &ep) || parse_u16_hex(argv[2], &cl)) {
+        fprintf(stderr, "Bad args\n");
+        io_res_err("bad_args");
+        return -1;
+    }
+    uint8_t cnt = 0;
+    hal_zigbee_endpoint *eps = stub_zigbee_get_endpoints(&cnt);
+    int server = 0, client = 0;
+    for (uint8_t i = 0; i < cnt; i++) {
+        if (eps[i].endpoint != ep) {
+            continue;
+        }
+        for (uint8_t c = 0; c < eps[i].cluster_count; c++) {
+            if (eps[i].clusters[c].cluster_id == cl) {
+                if (eps[i].clusters[c].is_server) {
+                    server = 1;
+                } else {
+                    client = 1;
+                }
+            }
+        }
+    }
+    io_res_ok("server=%d client=%d", server, client);
+    return 0;
+}
+
 static int cmd_zcl_read(int argc, char **argv) {
     if (argc != 4) {
         fprintf(stderr, "Usage: zcl_read <ep:dec> <cluster:hex> <attr:hex>\n");
@@ -417,6 +451,7 @@ static const SimpleReplCommand kCmds[] = {
     { "zcl_write",           cmd_zcl_write           },
     { "zcl_report",          cmd_zcl_report          },
     { "zcl_list_attrs",      cmd_zcl_list_attrs      },
+    { "zcl_has_cluster",     cmd_zcl_has_cluster     },
     { "zcl_cmd",             cmd_zcl_cmd             },
     { "zcl_cmd_no_activity", cmd_zcl_cmd_no_activity },
     { "freeze_time",         cmd_freeze_time         },

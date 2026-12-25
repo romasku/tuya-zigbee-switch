@@ -64,7 +64,7 @@ zigbee_cover_cluster cover_clusters[3];
 uint8_t cover_clusters_cnt = 0;
 
 // Worst case: Basic + OTA, 4 switches x 4, 4 relays x 3, 3 single-button cover switches sharing switch
-// buttons x 2 = 36
+// buttons x 3 = 39
 hal_zigbee_cluster  clusters[48];
 hal_zigbee_endpoint endpoints[10];
 

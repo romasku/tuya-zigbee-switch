@@ -273,8 +273,9 @@ void cover_switch_cluster_on_button_release(zigbee_cover_switch_cluster *cluster
 //
 // The moving state comes, best first, from:
 //   - the cover's own moving state, when it reports one and is bound for it:
-//     OperationalStatus, or the Moving attribute of covers running this
-//     firmware;
+//     OperationalStatus, the Moving attribute of covers running this firmware,
+//     or SONOFF's motor status (MINI-ZBRBS: cluster 0xFC11, attribute 0x5013;
+//     bind that cluster to this endpoint as well);
 //   - its position reports. Covers report either only when they stop, or
 //     while moving too (the MINI-ZBRBS every 5 s, plus its final position
 //     twice when it stops). After our open/close a cover counts as moving
@@ -583,6 +584,10 @@ static uint8_t single_reported_moving(uint16_t cluster_id, uint16_t attribute_id
         attribute_id == ZCL_ATTR_WINDOW_COVERING_OPERATIONAL_STATUS &&
         data_type == ZCL_DATA_TYPE_BITMAP8) {
         lift_status = (value[0] >> 2) & 0x03;  // standard OperationalStatus: bits 2-3 = lift
+    } else if (cluster_id == ZCL_CLUSTER_SONOFF_EWELINK &&
+               attribute_id == ZCL_ATTR_SONOFF_MOTOR_RUN_STATUS &&
+               data_type == ZCL_DATA_TYPE_UINT8) {
+        lift_status = value[0];                // SONOFF motor status
     }
     // 0 stopped, 1 opening, 2 closing
     return lift_status == 0 ? ZCL_ATTR_WINDOW_COVERING_MOVING_STOPPED
@@ -595,7 +600,8 @@ void cover_switch_cluster_on_attribute_report(uint8_t endpoint, uint16_t cluster
                                               uint16_t src_addr, uint8_t src_endpoint,
                                               uint16_t attribute_id, uint8_t data_type,
                                               const uint8_t *value) {
-    if (cluster_id != ZCL_CLUSTER_WINDOW_COVERING || value == NULL ||
+    if ((cluster_id != ZCL_CLUSTER_WINDOW_COVERING && cluster_id != ZCL_CLUSTER_SONOFF_EWELINK) ||
+        value == NULL ||
         endpoint >=
         sizeof(cover_switch_cluster_by_endpoint) / sizeof(cover_switch_cluster_by_endpoint[0])) {
         return;
@@ -845,6 +851,15 @@ void cover_switch_cluster_add_to_endpoint(zigbee_cover_switch_cluster *cluster,
     endpoint->clusters[endpoint->cluster_count].attributes      = NULL;
     endpoint->clusters[endpoint->cluster_count].is_server       = 0; // CLIENT
     endpoint->cluster_count++;
+
+    if (cluster->single_button) {
+        // SONOFF's manufacturer cluster, CLIENT: lets a MINI-ZBRBS bind its motor status here
+        endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_SONOFF_EWELINK;
+        endpoint->clusters[endpoint->cluster_count].attribute_count = 0;
+        endpoint->clusters[endpoint->cluster_count].attributes      = NULL;
+        endpoint->clusters[endpoint->cluster_count].is_server       = 0; // CLIENT
+        endpoint->cluster_count++;
+    }
 
     if (cluster->hosted) {
         return;  // the switch on this endpoint already reports the button's presses (MultiStateInput)

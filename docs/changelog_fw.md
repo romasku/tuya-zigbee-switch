@@ -18,6 +18,8 @@ Please describe what you are working on, under ## Upcoming
     OperationalStatus); one button can drive several covers. Without reports it cycles open/stop/close/stop.
   - On the pin of an existing switch (`S` entry) it shares that button and that switch's endpoint, so a
     blind button fits a 4-gang switch too.
+  - Takes the SONOFF MINI-ZBRBS motor status (cluster 0xFC11, attribute 0x5013) when the blind binds it to the
+    button's endpoint: the blind's own word on when it starts and stops.
 
 ## 1.1.3
 

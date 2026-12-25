@@ -33,7 +33,7 @@ static void zigbee_on_attr_report(uint8_t endpoint, uint16_t cluster_id,
                                   uint16_t src_addr, uint8_t src_endpoint,
                                   uint16_t attribute_id, uint8_t data_type,
                                   const uint8_t *value) {
-    if (cluster_id == ZCL_CLUSTER_WINDOW_COVERING) {
+    if (cluster_id == ZCL_CLUSTER_WINDOW_COVERING || cluster_id == ZCL_CLUSTER_SONOFF_EWELINK) {
         cover_switch_cluster_on_attribute_report(endpoint, cluster_id, src_addr,
                                                  src_endpoint, attribute_id,
                                                  data_type, value);

@@ -6,8 +6,8 @@ One button controls one or more covers:
   - stopped, every cover open      -> CLOSE
   - stopped part-way               -> reverse the last movement
 State comes from the switch's own commands and from attribute reports of bound covers:
-their moving state when they report one (OperationalStatus), and
-CurrentPositionLiftPercentage (0 = open, 100 = closed). Covers report their position only
+their moving state when they report one (OperationalStatus, or SONOFF's motor status in
+cluster 0xFC11), and CurrentPositionLiftPercentage (0 = open, 100 = closed). Covers report their position only
 when they stop, or while moving too (the SONOFF MINI-ZBRBS every 5 s, plus its final
 position twice); all are covered.
 Without any report the button cycles open/stop/close/stop.
@@ -52,6 +52,23 @@ MOTOR_STOPPED, MOTOR_OPENING, MOTOR_CLOSING = 0, 1, 2
 def motor(d: Device, ep: int, value: int, src: int = BLIND_A) -> None:
     """Moving state report: OperationalStatus, lift bits 2-3 (0 stopped, 1 opening, 2 closing)."""
     report(d, ep, value << 2, src=src, attr=ATTR_OPERATIONAL_STATUS, dtype=TYPE_BITMAP8)
+
+
+ZCL_CLUSTER_SONOFF = 0xFC11
+ATTR_SONOFF_MOTOR = 0x5013
+
+
+def sonoff_motor(d: Device, ep: int, value: int, src: int = BLIND_A, attr: int = ATTR_SONOFF_MOTOR) -> None:
+    """SONOFF MINI-ZBRBS motor status report (cluster 0xFC11, attribute 0x5013)."""
+    res = d.p.exec(f"zcl_report {ep} 0x{ZCL_CLUSTER_SONOFF:04X} 0x{attr:04X} "
+                   f"0x{TYPE_UINT8:02X} {value} 0x{src:04X} 1")
+    assert res.ok, res
+
+
+def has_cluster(d: Device, ep: int, cluster: int) -> dict:
+    res = d.p.exec(f"zcl_has_cluster {ep} 0x{cluster:04X}")
+    assert res.ok, res
+    return {k: res.payload[k] == "1" for k in ("server", "client")}
 
 
 def covering_cmds(d: Device, ep: int) -> list[int]:
@@ -716,12 +733,13 @@ def test_one_blind_still_moving_by_its_status(single: Device):
 
 
 def test_four_gang_switch_fits_three_blind_buttons():
-    # 4 switches + 4 relays, and a blind button on three of the gangs: 36 clusters
+    # 4 switches + 4 relays, and a blind button on three of the gangs: 39 clusters
     cfg = "Mfr;Model;SA0u;RB0;SA1u;RB1;SA2u;RB2;SA3u;RB3;M;XA0u;XA1u;XA2u;"
     p, d = make(cfg)
     try:
         for ep in (1, 2, 3):
             assert has_attr(d, ep, ZCL_CLUSTER_COVER_SWITCH_CONFIG, 0x0000)
+            assert has_cluster(d, ep, ZCL_CLUSTER_SONOFF)["client"]
         assert not has_attr(d, 4, ZCL_CLUSTER_COVER_SWITCH_CONFIG, 0x0000)
         for ep in (5, 6, 7, 8):
             assert has_attr(d, ep, 0x0006, 0x0000)      # relays intact
@@ -730,3 +748,65 @@ def test_four_gang_switch_fits_three_blind_buttons():
             assert press(d, ep, pin) == [OPEN]
     finally:
         p.stop()
+
+
+# ----------------------------------------------------------------------------
+# SONOFF MINI-ZBRBS motor status (cluster 0xFC11, attribute 0x5013: 0 stopped, 1 opening, 2 closing)
+# ----------------------------------------------------------------------------
+
+
+def test_single_button_endpoint_offers_sonoff_cluster_for_binding(single: Device, shared: Device):
+    assert has_cluster(single, 1, ZCL_CLUSTER_SONOFF) == {"server": False, "client": True}
+    assert has_cluster(shared, 1, ZCL_CLUSTER_SONOFF) == {"server": False, "client": True}
+
+
+def test_two_button_cover_switch_has_no_sonoff_cluster():
+    p, d = make("Mfr;Model;XA0A1u;")
+    try:
+        assert has_cluster(d, 1, ZCL_CLUSTER_SONOFF) == {"server": False, "client": False}
+    finally:
+        p.stop()
+
+
+def test_sonoff_motor_status_moving_stops(single: Device):
+    report(single, 1, 50)
+    sonoff_motor(single, 1, MOTOR_OPENING)
+    assert press(single, 1) == [STOP]
+    sonoff_motor(single, 1, MOTOR_STOPPED)
+    single.step_time(1000)
+    assert press(single, 1) == [CLOSE]   # it was opening
+
+
+def test_sonoff_motor_status_beats_position_guesswork(single: Device):
+    report(single, 1, 100)
+    assert press(single, 1) == [OPEN]
+    single.step_time(600)
+    sonoff_motor(single, 1, MOTOR_OPENING)
+    single.step_time(5000)
+    report(single, 1, 80)
+    single.step_time(10000)              # no reports for 10 s, but it hasn't said it stopped
+    assert press(single, 1) == [STOP]
+    single.step_time(500)
+    sonoff_motor(single, 1, MOTOR_STOPPED)
+    report(single, 1, 31)
+    single.step_time(1000)
+    assert press(single, 1) == [CLOSE]
+
+
+def test_sonoff_motor_status_of_cover_moved_elsewhere(single: Device):
+    report(single, 1, 0)
+    sonoff_motor(single, 1, MOTOR_CLOSING)   # Home Assistant closes it
+    single.step_time(3000)
+    assert press(single, 1) == [STOP]
+    sonoff_motor(single, 1, MOTOR_STOPPED)
+    report(single, 1, 30)
+    single.step_time(1000)
+    assert press(single, 1) == [OPEN]    # it was closing: reverse
+
+
+def test_other_sonoff_attributes_are_ignored(single: Device):
+    report(single, 1, 100)
+    sonoff_motor(single, 1, MOTOR_OPENING, attr=0x5012)
+    single.step_time(1000)
+    assert press(single, 1) == [OPEN]    # not taken as moving
+
