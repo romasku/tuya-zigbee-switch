@@ -8,6 +8,10 @@ Please describe what you are working on, under ## Upcoming
 
 ------------------------------------------------------->
 
+## Upcoming
+
+- Add the Tuya DS-112 3-gang wall switch (TS0003, `_TZ3000_ouwfc1qj`, ZT3L).
+
 ## 1.1.3
 
 ### Features
