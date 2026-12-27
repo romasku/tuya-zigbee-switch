@@ -6279,6 +6279,33 @@ SWITCH_TUYA_CN_TS0004:
   info: Needs netled on A0
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/181
   store: null
+SWITCH_TUYA_DS112_TS0003:
+  human_name: Tuya DS-112 3-gang wall switch
+  category: switch
+  power: mains
+  neutral: required
+  output: relay
+  device_type: router
+  stock_model_name: TS0003
+  stock_manufacturer_name: _TZ3000_ouwfc1qj
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0003_1
+  override_z2m_device: null
+  tuya_module: ZT3L
+  mcu_family: Telink
+  mcu: TLSR8258
+  config_str: ouwfc1qj;TS0003-DS112;LA0i;SC3u;RC2;ID7i;SB7u;RB4;ID2i;SB5u;RC0;IB1i;M;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: 54179
+  firmware_image_type: 47119
+  build: yes
+  status: in_progress
+  info: Tested on DS-112 with ZT3L and neutral
+  threads: null
+  store: null
 SWITCH_TUYA_TOUCH_TS0003:
   human_name: Tuya 3-gang touch switch
   category: switch
