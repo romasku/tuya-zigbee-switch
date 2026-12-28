@@ -7,6 +7,7 @@
 
 typedef void (*ev_button_callback_t)(void *);
 typedef void (*ev_button_multi_press_callback_t)(void *, uint8_t);
+typedef void (*ev_button_any_press_callback_t)(void);
 
 #define DEBOUNCE_DELAY_MS    50
 
@@ -32,5 +33,7 @@ typedef struct {
 } button_t;
 
 void btn_init(button_t *button);
+void btn_register_on_any_press_callback(
+    ev_button_any_press_callback_t callback);
 
 #endif

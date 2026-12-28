@@ -5,6 +5,13 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+static ev_button_any_press_callback_t on_any_press_callback = NULL;
+
+void btn_register_on_any_press_callback(
+    ev_button_any_press_callback_t callback) {
+    on_any_press_callback = callback;
+}
+
 void _btn_gpio_callback(hal_gpio_pin_t pin, void *arg);
 void _btn_update_callback(void *arg);
 void btn_update_debounced(button_t *button, uint8_t is_pressed,
@@ -62,6 +69,9 @@ void btn_update_debounced(button_t *button, uint8_t is_pressed,
         printf("Press detected\r\n");
         button->pressed_at_ms = changed_at;
         button->pressed       = true;
+        if (on_any_press_callback != NULL) {
+            on_any_press_callback();
+        }
         if (button->on_press != NULL) {
             button->on_press(button->callback_param);
         }
