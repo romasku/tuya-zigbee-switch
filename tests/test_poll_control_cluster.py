@@ -314,3 +314,14 @@ def test_zcl_activity_triggers_fast_poll(bat_device: Device):
     bat_device.call_zigbee_cmd(2, ZCL_CLUSTER_ON_OFF, ZCL_CMD_ONOFF_ON)
 
     assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+
+def test_passive_zcl_response_does_not_trigger_fast_poll(bat_device: Device):
+    """Commands that do not trigger zcl_activity keep the device in long poll."""
+    bat_device.step_time(BATTERY_FAST_POLL_TIMEOUT * QS_TO_MS + 1)
+    assert_poll_rate(bat_device, BATTERY_LONG_POLL_INTERVAL)
+
+    # Simulate a passive response (e.g. OTA QueryNextImageRsp NO_IMAGE_AVAILABLE)
+    bat_device.call_zigbee_cmd_no_activity_raw(1, 0x0019, 0x02, b"\x98")
+
+    assert_poll_rate(bat_device, BATTERY_LONG_POLL_INTERVAL)

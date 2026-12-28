@@ -78,7 +78,7 @@ void zdo_leave_confirmation_callback(nlme_leave_cnf_t *pLeaveCnf) {
 void bdb_init_callback(u8 status, u8 joinedNetwork) {
     if (status == BDB_INIT_STATUS_SUCCESS) {
         if (joinedNetwork) {
-            ota_queryStart(OTA_QUERY_INTERVAL);
+            ota_queryStart(telink_ota_query_interval());
       #ifdef ZB_ED_ROLE
             zb_setPollRate(POLL_RATE);
       #endif
@@ -95,7 +95,7 @@ void bdb_commissioning_callback(u8 status, void *arg) {
     printf("BDB commissioning callback, status: %d\r\n", status);
     switch (status) {
     case BDB_COMMISSION_STA_SUCCESS:
-        ota_queryStart(OTA_QUERY_INTERVAL);
+        ota_queryStart(telink_ota_query_interval());
 #ifdef ZB_ED_ROLE
         // Need set poll rate manually,
         // to avoid bugs related to no poll task

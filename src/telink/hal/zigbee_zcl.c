@@ -158,8 +158,44 @@ static void zcl_incoming_message_callback(zclIncoming_t *pInHdlrMsg) {
     }
 }
 
+static bool should_trigger_zcl_activity(const apsdeDataInd_t *ind) {
+    if (ind == NULL || ind->asduLen < 3) {
+        return false;
+    }
+
+    zclFrmCtrl_t frm_ctrl;
+    frm_ctrl.byte = ind->asdu[0];
+
+    u16 hdr_len = frm_ctrl.bf.manufSpec ? 5 : 3;
+    if (ind->asduLen < hdr_len) {
+        return false;
+    }
+
+    u8 cmd_id = ind->asdu[hdr_len - 1];
+
+    // Passive global Default Response (0x0B) should not re-arm fast polling
+    if (frm_ctrl.bf.type == ZCL_FRAME_TYPE_PROFILE_CMD &&
+        cmd_id == ZCL_CMD_DEFAULT_RSP) {
+        return false;
+    }
+
+    // Passive OTA Query Next Image Response with NO_IMAGE_AVAILABLE (0x98)
+    // should not re-arm fast polling
+    if (frm_ctrl.bf.type == ZCL_FRAME_TYPE_SPECIFIC_CMD &&
+        frm_ctrl.bf.dir == ZCL_FRAME_SERVER_CLIENT_DIR &&
+        ind->indInfo.cluster_id == ZCL_CLUSTER_OTA &&
+        cmd_id == ZCL_CMD_OTA_QUERY_NEXT_IMAGE_RSP &&
+        ind->asduLen > hdr_len &&
+        ind->asdu[hdr_len] == ZCL_STA_NO_IMAGE_AVAILABLE) {
+        return false;
+    }
+
+    return true;
+}
+
 static void af_rx_callback(void *arg) {
-    if (zcl_activity_callback != NULL) {
+    if (zcl_activity_callback != NULL &&
+        should_trigger_zcl_activity((const apsdeDataInd_t *)arg)) {
         zcl_activity_callback();
     }
     zcl_rx_handler(arg);
