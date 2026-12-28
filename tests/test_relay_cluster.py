@@ -354,3 +354,105 @@ def test_relay_cluster_startup_attr(
 
         assert device.zcl_relay_get(endpoint) == ("1" if after_state else "0")
         assert device.get_gpio("B0") == after_state
+
+
+@pytest.mark.parametrize(
+    "device_config,settle_ms",
+    [
+        ("A;B;RB0;", 0),
+        ("A;B;RB0;IA1;", 0),
+        ("A;B;LP20;PD500;RB0C0;", 600),
+    ],
+)
+def test_relay_cluster_skips_redundant_nvm_writes(
+    capsys: pytest.CaptureFixture[str], device_config: str, settle_ms: int
+) -> None:
+    endpoint = 1
+    relay_nv_write_marker = "[NVM] Wrote 4 bytes to item 09"
+
+    def drain_stderr(proc: StubProc) -> str:
+        if proc._stderr_forward_thread is not None:
+            proc._stderr_forward_thread.join(timeout=1.0)
+        return capsys.readouterr().err
+
+    # Session 1: set PREVIOUS (1 write), turn ON (1 write), repeat ON twice (0 writes)
+    capsys.readouterr()
+    with StubProc(device_config=device_config) as proc:
+        device = Device(proc)
+        device.write_zigbee_attr(
+            endpoint,
+            ZCL_CLUSTER_ON_OFF,
+            ZCL_ATTR_START_UP_ONOFF,
+            ZCL_START_UP_ONOFF_SET_ONOFF_TO_PREVIOUS,
+        )
+        device.zcl_relay_on(endpoint)
+        if settle_ms:
+            device.step_time(settle_ms)
+        device.zcl_relay_on(endpoint)
+        if settle_ms:
+            device.step_time(settle_ms)
+        device.zcl_relay_on(endpoint)
+        if settle_ms:
+            device.step_time(settle_ms)
+    err = drain_stderr(proc)
+    assert err.count(relay_nv_write_marker) == 2
+
+    # Session 2: reboot in PREVIOUS mode (0 writes), repeat ON (0 writes)
+    with StubProc(device_config=device_config) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(endpoint) == "1"
+        if settle_ms:
+            device.step_time(settle_ms)
+        device.zcl_relay_on(endpoint)
+        if settle_ms:
+            device.step_time(settle_ms)
+    err = drain_stderr(proc)
+    assert err.count(relay_nv_write_marker) == 0
+
+    # Session 3: reboot in PREVIOUS mode (0 writes), turn OFF (1 write), repeat OFF (0 writes)
+    with StubProc(device_config=device_config) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(endpoint) == "1"
+        if settle_ms:
+            device.step_time(settle_ms)
+        device.zcl_relay_off(endpoint)
+        if settle_ms:
+            device.step_time(settle_ms)
+        device.zcl_relay_off(endpoint)
+        if settle_ms:
+            device.step_time(settle_ms)
+    err = drain_stderr(proc)
+    assert err.count(relay_nv_write_marker) == 1
+
+
+def test_relay_cluster_no_stale_indicator_led_in_nv() -> None:
+    """Relay without indicator LED must not inherit stale indicator_led_on from another relay."""
+    device_config = "A;B;RB0;RB1;IA1;"
+
+    with StubProc(device_config=device_config) as proc:
+        device = Device(proc)
+        # Endpoint 1 has indicator LED IA1; set manual state = 1
+        device.write_zigbee_attr(
+            1,
+            ZCL_CLUSTER_ON_OFF,
+            ZCL_ATTR_ONOFF_INDICATOR_MODE,
+            ZCL_ONOFF_INDICATOR_MODE_MANUAL,
+        )
+        device.write_zigbee_attr(
+            1,
+            ZCL_CLUSTER_ON_OFF,
+            ZCL_ATTR_ONOFF_INDICATOR_STATE,
+            "1",
+        )
+        # Endpoint 2 has no indicator LED; persist its attributes
+        device.write_zigbee_attr(
+            2,
+            ZCL_CLUSTER_ON_OFF,
+            ZCL_ATTR_START_UP_ONOFF,
+            ZCL_START_UP_ONOFF_SET_ONOFF_TO_PREVIOUS,
+        )
+
+    with open("./stub_nvm_data/item_0a.bin", "rb") as f:
+        data = f.read()
+    assert len(data) == 4
+    assert data[3] == 0
