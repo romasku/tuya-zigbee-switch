@@ -199,8 +199,8 @@ void parse_config() {
             buttons[buttons_cnt].debounce_delay_ms       = debounce_ms;
             buttons[buttons_cnt].on_multi_press          = on_multi_press_reset;
 
-            if (entry[3] == 'd')
-                buttons[buttons_cnt].pressed_when_high = 1;
+            buttons[buttons_cnt].active_high       = entry[3] == 'd';
+            buttons[buttons_cnt].pressed_when_high = buttons[buttons_cnt].active_high;
             switch_clusters[switch_clusters_cnt].switch_idx = switch_clusters_cnt;
             switch_clusters[switch_clusters_cnt].mode       =
                 ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_TOGGLE;

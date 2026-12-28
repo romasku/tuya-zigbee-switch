@@ -13,6 +13,7 @@ typedef void (*ev_button_multi_press_callback_t)(void *, uint8_t);
 typedef struct {
     hal_gpio_pin_t                   pin;
     uint8_t                          pressed_when_high;
+    uint8_t                          active_high; // normally open polarity
     uint8_t                          pressed;
     uint8_t                          long_pressed;
     uint32_t                         pressed_at_ms;
