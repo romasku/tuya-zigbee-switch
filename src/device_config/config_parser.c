@@ -1,3 +1,4 @@
+#include "app.h"
 #include "hal/gpio.h"
 #include "hal/printf_selector.h"
 #include "hal/zigbee.h"
@@ -79,13 +80,13 @@ char *seek_until(char *cursor, char needle);
 char *extract_next_entry(char **cursor);
 
 void on_reset_clicked(void *_) {
-    hal_factory_reset();
+    app_trigger_factory_reset();
 }
 
 void on_multi_press_reset(void *_, uint8_t press_count) {
     if (g_multi_press_reset_count != 0 &&
         press_count >= g_multi_press_reset_count) {
-        hal_factory_reset();
+        app_trigger_factory_reset();
     }
 }
 
@@ -399,21 +400,6 @@ void parse_config() {
     printf("Config parsed successfully\r\n");
 }
 
-void network_indicator_on_network_status_change(
-    hal_zigbee_network_status_t new_status) {
-    printf("Network status changed to %d\r\n", new_status);
-    if (new_status == HAL_ZIGBEE_NETWORK_JOINED) {
-        if (battery.pin != HAL_INVALID_PIN) {
-            network_indicator.manual_state_when_connected = 0;
-        }
-        network_indicator_connected(&network_indicator);
-        update_switch_clusters();
-        update_relay_clusters();
-    } else {
-        network_indicator_not_connected(&network_indicator);
-    }
-}
-
 void peripherals_init() {
     for (int index = 0; index < buttons_cnt; index++) {
         btn_init(&buttons[index]);
@@ -424,15 +410,6 @@ void peripherals_init() {
     for (int index = 0; index < relays_cnt; index++) {
         relay_init(&relays[index]);
     }
-    if (hal_zigbee_get_network_status() == HAL_ZIGBEE_NETWORK_JOINED) {
-        network_indicator_connected(&network_indicator);
-        update_switch_clusters();
-        update_relay_clusters();
-    } else {
-        network_indicator_not_connected(&network_indicator);
-    }
-    hal_register_on_network_status_change_callback(
-        network_indicator_on_network_status_change);
 }
 
 // Helper functions
