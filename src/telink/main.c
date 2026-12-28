@@ -67,8 +67,11 @@ int real_main(startup_state_e state) {
 #endif
 
     if (battery.pin != HAL_INVALID_PIN) {
-        // Use lower TX power if battery powered
+        // Use lower TX power if battery powered. Apply immediately because
+        // app_init() -> zb_init() -> rf_reset() already programmed the RF
+        // register with the SDK default (+10.46 dBm) before this point.
         g_zb_txPowerSet = RF_POWER_INDEX_P3p01dBm;
+        rf_setTxPower(g_zb_txPowerSet);
     }
 
     drv_wd_setInterval(1000);
@@ -95,8 +98,12 @@ int real_main(startup_state_e state) {
                 telink_gpio_to_pull_for_deep_retention();
                 drv_pm_lowPowerEnter();
                 // If we didn't actually enter deep retention, restore GPIO
-                // as it was configured to use pulls for retention
+                // as it was configured to use pulls for retention, and
+                // re-apply battery TX power because an aborted sleep or
+                // RF_RECOVERY() -> ZB_RADIO_INIT() does not restore PA
+                // registers (0x1225..0x1227) from g_zb_txPowerSet.
                 telink_gpio_reinit_after_deep_retention();
+                rf_setTxPower(g_zb_txPowerSet);
             } else {
                 ev_timer_event_t *timerEvt = ev_timer_nearestGet();
                 u32 sleepDuration          = 1000;
