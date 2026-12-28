@@ -1,4 +1,5 @@
 #include "hal/timer.h"
+#include "stub/hal/stub.h"
 #include "stub/machine_io.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -25,7 +26,7 @@ void stub_millis_init() {
 }
 
 void stub_millis_freeze() {
-    frozen_millis = hal_millis();
+    frozen_millis = stub_millis64();
     time_frozen   = 1;
     io_log("TIMER", "Time frozen at %llu ms", (unsigned long long)frozen_millis);
 }
@@ -39,9 +40,9 @@ void stub_millis_step(uint64_t step) {
     frozen_millis += step;
 }
 
-uint32_t hal_millis() {
+uint64_t stub_millis64(void) {
     if (time_frozen) {
-        return (uint32_t)frozen_millis;
+        return frozen_millis;
     }
 
     struct timeval current_time;
@@ -58,7 +59,9 @@ uint32_t hal_millis() {
     uint64_t current_ms =
         (uint64_t)current_time.tv_sec * 1000 + current_time.tv_usec / 1000;
 
-    uint32_t result = (uint32_t)(current_ms - start_ms);
+    return current_ms - start_ms;
+}
 
-    return result;
+uint32_t hal_millis() {
+    return (uint32_t)stub_millis64();
 }

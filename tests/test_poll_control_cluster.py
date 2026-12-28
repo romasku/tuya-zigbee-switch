@@ -314,3 +314,132 @@ def test_zcl_activity_triggers_fast_poll(bat_device: Device):
     bat_device.call_zigbee_cmd(2, ZCL_CLUSTER_ON_OFF, ZCL_CMD_ONOFF_ON)
 
     assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+
+def test_fast_poll_one_shot_timeout_boundary(bat_device: Device):
+    """Fast poll task is one-shot and expires at the exact timeout boundary."""
+    timeout_ms = BATTERY_FAST_POLL_TIMEOUT * QS_TO_MS
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # Just before expiry: still in fast poll
+    bat_device.step_time(timeout_ms - 1)
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # At exact timeout: transitions to long poll
+    bat_device.step_time(1)
+    assert_poll_rate(bat_device, BATTERY_LONG_POLL_INTERVAL)
+
+    # Remains on long poll afterward
+    bat_device.step_time(timeout_ms)
+    assert_poll_rate(bat_device, BATTERY_LONG_POLL_INTERVAL)
+
+
+def test_fast_poll_reextended_by_zcl_activity(bat_device: Device):
+    """ZCL activity during fast poll reschedules the full fast-poll timeout."""
+    from zcl_consts import ZCL_CLUSTER_ON_OFF, ZCL_CMD_ONOFF_ON
+
+    timeout_ms = BATTERY_FAST_POLL_TIMEOUT * QS_TO_MS
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # Advance 60% into initial fast poll window
+    bat_device.step_time(6000)
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # ZCL activity extends fast poll for another full timeout_ms
+    bat_device.call_zigbee_cmd(2, ZCL_CLUSTER_ON_OFF, ZCL_CMD_ONOFF_ON)
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # Advance past original 10s deadline (total 11s): must still be in fast poll
+    bat_device.step_time(5000)
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # Advance to just before extended deadline (9999ms after ZCL activity)
+    bat_device.step_time(timeout_ms - 5000 - 1)
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # Final millisecond expires the extended fast poll
+    bat_device.step_time(1)
+    assert_poll_rate(bat_device, BATTERY_LONG_POLL_INTERVAL)
+
+
+def test_fast_poll_stop_cancels_pending_timeout_task(bat_device: Device):
+    """fast_poll_stop unschedules the pending fast-poll timeout task."""
+    # Expire initial startup fast poll
+    bat_device.step_time(BATTERY_FAST_POLL_TIMEOUT * QS_TO_MS + 1)
+    assert_poll_rate(bat_device, BATTERY_LONG_POLL_INTERVAL)
+
+    # Start a short (4s) fast poll via check-in response
+    short_timeout_qs = 4 * 4
+    bat_device.call_zigbee_cmd(
+        1,
+        ZCL_CLUSTER_POLL_CONTROL,
+        ZCL_CMD_POLL_CTRL_CHECK_IN_RSP,
+        struct.pack("<BH", 1, short_timeout_qs),
+    )
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # Cancel fast poll after 1s
+    bat_device.step_time(1000)
+    bat_device.call_zigbee_cmd(
+        1, ZCL_CLUSTER_POLL_CONTROL, ZCL_CMD_POLL_CTRL_FAST_POLL_STOP
+    )
+    assert_poll_rate(bat_device, BATTERY_LONG_POLL_INTERVAL)
+
+    # Re-enter fast poll with a longer (20s) timeout
+    long_timeout_qs = 20 * 4
+    bat_device.call_zigbee_cmd(
+        1,
+        ZCL_CLUSTER_POLL_CONTROL,
+        ZCL_CMD_POLL_CTRL_CHECK_IN_RSP,
+        struct.pack("<BH", 1, long_timeout_qs),
+    )
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # Advance past the cancelled 4s timer's original deadline: must still be fast polling
+    bat_device.step_time(5000)
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # Advance remaining 15s of the 20s timeout: should now return to long poll
+    bat_device.step_time(long_timeout_qs * QS_TO_MS - 5000)
+    assert_poll_rate(bat_device, BATTERY_LONG_POLL_INTERVAL)
+
+
+def test_fast_poll_across_32bit_millis_rollover(bat_device: Device):
+    """Fast poll one-shot timeout works cleanly across large uptimes and 32-bit millis wrap."""
+    # Disable check-in so stepping ~49.7 days does not trigger check-in fast poll
+    bat_device.write_zigbee_attr(
+        1, ZCL_CLUSTER_POLL_CONTROL, ZCL_ATTR_POLL_CTRL_CHECK_IN_INTERVAL, 0
+    )
+    bat_device.step_time(BATTERY_FAST_POLL_TIMEOUT * QS_TO_MS + 1)
+    assert_poll_rate(bat_device, BATTERY_LONG_POLL_INTERVAL)
+
+    # Jump to 4 seconds before 32-bit unsigned millisecond rollover (0xFFFFFFFF -> 0)
+    current_uptime = int(bat_device.status()["uptime_ms"])
+    target_before_wrap = 0xFFFFFFFF - 4000
+    bat_device.step_time(target_before_wrap - current_uptime)
+    assert int(bat_device.status()["uptime_ms"]) == target_before_wrap
+
+    # Start 10s fast poll spanning the 0xFFFFFFFF -> 0 boundary
+    timeout_qs = 10 * 4
+    timeout_ms = timeout_qs * QS_TO_MS
+    bat_device.call_zigbee_cmd(
+        1,
+        ZCL_CLUSTER_POLL_CONTROL,
+        ZCL_CMD_POLL_CTRL_CHECK_IN_RSP,
+        struct.pack("<BH", 1, timeout_qs),
+    )
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # Step 5s across the rollover boundary
+    bat_device.step_time(5000)
+    wrapped_uptime = int(bat_device.status()["uptime_ms"])
+    assert wrapped_uptime < 10000
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # Just before expiry after wrap: still in fast poll
+    bat_device.step_time(timeout_ms - 5000 - 1)
+    assert_poll_rate(bat_device, BATTERY_SHORT_POLL_INTERVAL)
+
+    # Exact expiry after wrap: returns to long poll
+    bat_device.step_time(1)
+    assert_poll_rate(bat_device, BATTERY_LONG_POLL_INTERVAL)
