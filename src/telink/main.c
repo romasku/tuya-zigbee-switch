@@ -76,6 +76,7 @@ int real_main(startup_state_e state) {
 
     while (1) {
         drv_wd_clear();
+        telink_gpio_poll_irq();
         ev_main();
         drv_wd_clear();
         tl_zbTaskProcedure();
@@ -87,7 +88,26 @@ int real_main(startup_state_e state) {
 
 #if PM_ENABLE
         if (!tl_stackBusy() && zb_isTaskDone()) {
+            apsCleanToStopSecondClock();
+
+            u32 r = drv_disable_irq();
+            if (telink_gpio_irq_pending() || tl_stackBusy() || !zb_isTaskDone()) {
+                drv_restore_irq(r);
+                continue;
+            }
+
+            ev_timer_event_t *timerEvt = ev_timer_nearestGet();
+            if (timerEvt && timerEvt->timeout == 0) {
+                drv_restore_irq(r);
+                continue;
+            }
+
             telink_gpio_hal_setup_wake_ups();
+            if (telink_gpio_irq_pending()) {
+                drv_restore_irq(r);
+                continue;
+            }
+
             // Only use deep retention for battery devices,
             // as it messes with GPIO output state, and relays cannot be
             // driven via PULL-ups, it may cause issues.
@@ -98,14 +118,14 @@ int real_main(startup_state_e state) {
                 // as it was configured to use pulls for retention
                 telink_gpio_reinit_after_deep_retention();
             } else {
-                ev_timer_event_t *timerEvt = ev_timer_nearestGet();
-                u32 sleepDuration          = 1000;
+                u32 sleepDuration = 1000;
                 if (timerEvt) {
                     sleepDuration = timerEvt->timeout < 1000 ? timerEvt->timeout : 1000;
                 }
                 drv_pm_sleep(PM_SLEEP_MODE_SUSPEND,
                              PM_WAKEUP_SRC_PAD | PM_WAKEUP_SRC_TIMER, sleepDuration);
             }
+            drv_restore_irq(r);
         }
 #endif
     }
