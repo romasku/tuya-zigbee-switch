@@ -7,7 +7,6 @@
 #include "device_config/nvm_items.h"
 #include "hal/nvm.h"
 #include "hal/printf_selector.h"
-#include "hal/timer.h"
 #include "hal/zigbee.h"
 
 // Battery device defaults (ZCL spec)
@@ -74,19 +73,32 @@ static void poll_control_load_from_nv(zigbee_poll_control_cluster *cluster) {
 
 // Fast poll mode management
 
+static void exit_fast_poll(zigbee_poll_control_cluster *cluster) {
+    cluster->in_fast_poll = false;
+    hal_tasks_unschedule(&cluster->fast_poll_end_task);
+    hal_zigbee_set_poll_rate_ms(QS_TO_MS(cluster->long_poll_interval));
+}
+
+static void fast_poll_end_handler(void *arg) {
+    zigbee_poll_control_cluster *cluster = (zigbee_poll_control_cluster *)arg;
+
+    if (!cluster->in_fast_poll) {
+        return;
+    }
+
+    printf("Poll control: fast poll timeout, switching to long poll\r\n");
+    exit_fast_poll(cluster);
+}
+
 static void enter_fast_poll(zigbee_poll_control_cluster *cluster,
                             uint16_t timeout_qs) {
     if (timeout_qs == 0) {
         timeout_qs = cluster->fast_poll_timeout;
     }
-    cluster->in_fast_poll     = true;
-    cluster->fast_poll_end_ms = hal_millis() + QS_TO_MS(timeout_qs);
+    cluster->in_fast_poll = true;
+    hal_tasks_unschedule(&cluster->fast_poll_end_task);
+    hal_tasks_schedule(&cluster->fast_poll_end_task, QS_TO_MS(timeout_qs));
     hal_zigbee_set_poll_rate_ms(QS_TO_MS(cluster->short_poll_interval));
-}
-
-static void exit_fast_poll(zigbee_poll_control_cluster *cluster) {
-    cluster->in_fast_poll = false;
-    hal_zigbee_set_poll_rate_ms(QS_TO_MS(cluster->long_poll_interval));
 }
 
 // ZCL activity callback
@@ -301,18 +313,22 @@ void poll_control_cluster_add_to_endpoint(zigbee_poll_control_cluster *cluster,
         poll_control_cmd_trampoline;
     endpoint->cluster_count++;
 
-    // Register ZCL activity callback
-    hal_zigbee_register_on_zcl_activity_callback(on_zcl_activity);
+    // Initialize tasks before registering callbacks or entering fast poll
+    cluster->fast_poll_end_task.handler = (task_handler_t)fast_poll_end_handler;
+    cluster->fast_poll_end_task.arg     = cluster;
+    hal_tasks_init(&cluster->fast_poll_end_task);
 
-    // Start on short poll
-    hal_zigbee_set_poll_rate_ms(QS_TO_MS(cluster->short_poll_interval));
-    // Mark as in fast poll so we transition to long poll after timeout
-    enter_fast_poll(cluster, cluster->fast_poll_timeout);
-
-    // Schedule check-in timer
     cluster->check_in_task.handler = (task_handler_t)check_in_handler;
     cluster->check_in_task.arg     = cluster;
     hal_tasks_init(&cluster->check_in_task);
+
+    // Register ZCL activity callback
+    hal_zigbee_register_on_zcl_activity_callback(on_zcl_activity);
+
+    // Start in fast poll so we transition to long poll after timeout
+    enter_fast_poll(cluster, cluster->fast_poll_timeout);
+
+    // Schedule check-in timer
     if (cluster->check_in_interval != 0) {
         hal_tasks_schedule(&cluster->check_in_task,
                            QS_TO_MS(cluster->check_in_interval));
@@ -324,11 +340,6 @@ void poll_control_cluster_update(void) {
         return;
 
     zigbee_poll_control_cluster *cluster = poll_ctrl_instance;
-    if (cluster->in_fast_poll &&
-        (int32_t)(hal_millis() - cluster->fast_poll_end_ms) >= 0) {
-        printf("Poll control: fast poll timeout, switching to long poll\r\n");
-        exit_fast_poll(cluster);
-    }
 
     // Ensure poll rate is correct, just in case
     uint32_t expected_poll_rate_ms =
