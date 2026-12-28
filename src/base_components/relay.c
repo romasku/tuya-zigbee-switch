@@ -22,8 +22,26 @@ static uint8_t pulse_queue_count = 0;
 static hal_task_t pulse_delay_task = { 0 };
 static uint8_t    pulse_allowed    = 1;
 
+static uint8_t active_pulse_count = 0;
+static relay_idle_callback_t latching_idle_callback = NULL;
+
 static void relay_start_latching_pulse(relay_t *relay, uint8_t on);
+static void relay_clear_latching_pulse_pins(relay_t *relay);
 static void relay_end_latching_pulse(relay_t *relay);
+
+uint8_t relay_is_latching_busy(void) {
+    return active_pulse_count > 0 || !pulse_allowed || pulse_queue_count > 0;
+}
+
+void relay_set_latching_idle_callback(relay_idle_callback_t callback) {
+    latching_idle_callback = callback;
+}
+
+static void notify_if_latching_idle(void) {
+    if (!relay_is_latching_busy() && latching_idle_callback != NULL) {
+        latching_idle_callback();
+    }
+}
 
 static uint8_t pulse_queue_push(relay_t *relay, uint8_t on) {
     if (pulse_queue_count >= PULSE_QUEUE_SIZE) {
@@ -56,13 +74,25 @@ static void pulse_delay_expired(void *arg) {
         pulse_t pulse = pulse_queue_pop();
         relay_start_latching_pulse(pulse.relay, pulse.on);
     }
+
+    notify_if_latching_idle();
 }
 
-static void relay_end_latching_pulse(relay_t *relay) {
+static void relay_clear_latching_pulse_pins(relay_t *relay) {
     hal_gpio_write(relay->pin, !relay->on_high);
     hal_gpio_write(relay->off_pin, !relay->on_high);
 
-    relay->latching_task.arg = NULL;
+    if (relay->latching_task.arg != NULL) {
+        relay->latching_task.arg = NULL;
+        if (active_pulse_count > 0) {
+            active_pulse_count--;
+        }
+    }
+}
+
+static void relay_end_latching_pulse(relay_t *relay) {
+    relay_clear_latching_pulse_pins(relay);
+    notify_if_latching_idle();
 }
 
 static void relay_start_latching_pulse(relay_t *relay, uint8_t on) {
@@ -71,13 +101,14 @@ static void relay_start_latching_pulse(relay_t *relay, uint8_t on) {
 
         // Cancel current pulse
         if (relay->latching_task.arg) {
-            relay_end_latching_pulse(relay);
+            relay_clear_latching_pulse_pins(relay);
             hal_tasks_unschedule(&relay->latching_task);
         }
 
         // Start new pulse
         hal_gpio_write(pin, relay->on_high);
         relay->latching_task.arg = relay;
+        active_pulse_count++;
         hal_tasks_schedule(&relay->latching_task, relay_pulse_ms);
 
         if (pulse_delay_ms) {

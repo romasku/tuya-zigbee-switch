@@ -5,7 +5,12 @@ import pytest
 
 from tests.client import StubProc
 from tests.conftest import Device, wait_for
-from tests.zcl_consts import ZCL_CLUSTER_ON_OFF
+from tests.zcl_consts import (
+    ZCL_ATTR_START_UP_ONOFF,
+    ZCL_CLUSTER_ON_OFF,
+    ZCL_START_UP_ONOFF_SET_ONOFF_TO_PREVIOUS,
+    ZCL_START_UP_ONOFF_SET_ONOFF_TOGGLE,
+)
 
 
 @dataclass
@@ -270,3 +275,247 @@ def test_latch_pulse_and_pulse_delay(
             else:
                 exp_time = ended_pulses_0_start_time + i * LATCHING_DELAY_DEVICE_PULSE_DELAY
                 assert exp_time - 20 <= pulse.pulse_start_time <= exp_time + 20
+
+
+def _advance_time(device: Device, total_ms: int, step_ms: int = 50) -> None:
+    remaining = total_ms
+    while remaining > 0:
+        chunk = min(step_ms, remaining)
+        device.step_time(chunk)
+        remaining -= chunk
+
+
+def test_latching_nvm_deferred_during_pulse_and_cooldown() -> None:
+    cfg = "X;Y;LP20;PD500;RB0C0;"
+    endpoint = 1
+
+    # Session 1: configure PREVIOUS mode, turn ON, reboot mid-pulse (t=10 ms)
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        device.write_zigbee_attr(
+            endpoint,
+            ZCL_CLUSTER_ON_OFF,
+            ZCL_ATTR_START_UP_ONOFF,
+            ZCL_START_UP_ONOFF_SET_ONOFF_TO_PREVIOUS,
+        )
+        device.zcl_relay_on(endpoint)
+        device.step_time(10)
+        assert device.get_gpio("B0", refresh=True) is True
+
+    # Session 2: must still boot OFF; turn ON, reboot during PD500 cooldown (t=100 ms)
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(endpoint) == "0"
+        _advance_time(device, 600)
+        device.zcl_relay_on(endpoint)
+        _advance_time(device, 100)
+        assert device.get_gpio("B0", refresh=True) is False
+
+    # Session 3: must still boot OFF; turn ON and wait past PD500 cooldown
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(endpoint) == "0"
+        _advance_time(device, 600)
+        device.zcl_relay_on(endpoint)
+        _advance_time(device, 550)
+
+    # Session 4: ON state is now persisted and restored across reboot
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(endpoint) == "1"
+
+
+def test_latching_multigang_nvm_deferred_and_coalesced() -> None:
+    cfg = "X;Y;LP20;PD500;RB0C0;RB1C1;RB2C2;"
+
+    # Session 1: set PREVIOUS on all 3 relays, queue 4 pulses (ep1 ON, ep2 ON, ep3 ON, ep2 OFF),
+    # then reboot before final cooldown finishes
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        for ep in (1, 2, 3):
+            device.write_zigbee_attr(
+                ep,
+                ZCL_CLUSTER_ON_OFF,
+                ZCL_ATTR_START_UP_ONOFF,
+                ZCL_START_UP_ONOFF_SET_ONOFF_TO_PREVIOUS,
+            )
+        device.zcl_relay_on(1)
+        device.zcl_relay_on(2)
+        device.zcl_relay_on(3)
+        device.zcl_relay_off(2)
+        _advance_time(device, 1200)
+
+    # Session 2: none of the deferred states should have been persisted yet
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        for ep in (1, 2, 3):
+            assert device.zcl_relay_get(ep) == "0"
+        _advance_time(device, 1600)
+
+        device.zcl_relay_on(1)
+        device.zcl_relay_on(2)
+        device.zcl_relay_on(3)
+        device.zcl_relay_off(2)
+        _advance_time(device, 2100)
+
+    # Session 3: final states persisted; ep2 ON->OFF coalesced cleanly to OFF
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(1) == "1"
+        assert device.zcl_relay_get(2) == "0"
+        assert device.zcl_relay_get(3) == "1"
+
+
+def test_latching_pd0_simultaneous_nvm_waits_for_all_pulses() -> None:
+    cfg = "X;Y;LP100;PD0;RB0C0;RB1C1;"
+
+    # Session 1: stagger two simultaneous pulses; reboot when ep1 ends but ep2 is still pulsing
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        for ep in (1, 2):
+            device.write_zigbee_attr(
+                ep,
+                ZCL_CLUSTER_ON_OFF,
+                ZCL_ATTR_START_UP_ONOFF,
+                ZCL_START_UP_ONOFF_SET_ONOFF_TO_PREVIOUS,
+            )
+        device.zcl_relay_on(1)
+        device.step_time(50)
+        device.zcl_relay_on(2)
+        device.step_time(60)
+        assert device.get_gpio("B0", refresh=True) is False
+        assert device.get_gpio("B1", refresh=True) is True
+
+    # Session 2: neither relay persisted while ep2 pulse was still active; now wait for both
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(1) == "0"
+        assert device.zcl_relay_get(2) == "0"
+        _advance_time(device, 150)
+
+        device.zcl_relay_on(1)
+        device.step_time(50)
+        device.zcl_relay_on(2)
+        _advance_time(device, 120)
+        assert device.get_gpio("B0", refresh=True) is False
+        assert device.get_gpio("B1", refresh=True) is False
+
+    # Session 3: both persisted once all simultaneous pulses ended
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(1) == "1"
+        assert device.zcl_relay_get(2) == "1"
+
+
+def test_latching_startup_mode_toggle_persists_after_boot_cooldown() -> None:
+    cfg = "X;Y;LP20;PD500;RB0C0;"
+    endpoint = 1
+
+    # Session 1: store TOGGLE mode with initial OFF state
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        device.write_zigbee_attr(
+            endpoint,
+            ZCL_CLUSTER_ON_OFF,
+            ZCL_ATTR_START_UP_ONOFF,
+            ZCL_START_UP_ONOFF_SET_ONOFF_TOGGLE,
+        )
+
+    # Session 2: toggles OFF -> ON on boot; wait past boot pulse + cooldown to persist ON
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(endpoint) == "1"
+        _advance_time(device, 600)
+
+    # Session 3: toggles ON -> OFF on boot; wait past boot pulse + cooldown to persist OFF
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(endpoint) == "0"
+        _advance_time(device, 600)
+
+    # Session 4: toggles OFF -> ON again
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(endpoint) == "1"
+
+
+def test_latching_pd_less_than_lp_and_pulse_cancel(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    cfg = "X;Y;LP100;PD20;RB0C0;"
+    endpoint = 1
+    relay_nv_write_marker = "[NVM] Wrote 4 bytes to item 09"
+
+    def drain_stderr(proc: StubProc) -> str:
+        if proc._stderr_forward_thread is not None:
+            proc._stderr_forward_thread.join(timeout=1.0)
+        return capsys.readouterr().err
+
+    # Session 1: configure PREVIOUS mode (1 write), turn ON, reboot after PD20 expires (t=40 ms)
+    # while LP100 pulse is still active -> must NOT persist ON yet
+    capsys.readouterr()
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        device.write_zigbee_attr(
+            endpoint,
+            ZCL_CLUSTER_ON_OFF,
+            ZCL_ATTR_START_UP_ONOFF,
+            ZCL_START_UP_ONOFF_SET_ONOFF_TO_PREVIOUS,
+        )
+        device.zcl_relay_on(endpoint)
+        _advance_time(device, 40, step_ms=20)
+        assert device.get_gpio("B0", refresh=True) is True
+    err = drain_stderr(proc)
+    assert err.count(relay_nv_write_marker) == 1
+
+    # Session 2: must still boot OFF; cancel an in-flight ON pulse with OFF at t=30 ms
+    # (after PD20 allows a new pulse) -> must NOT spuriously flush ON during cancel,
+    # and once OFF ends, final state matches persisted OFF (0 writes total)
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(endpoint) == "0"
+        _advance_time(device, 150, step_ms=50)
+
+        device.zcl_relay_on(endpoint)
+        _advance_time(device, 30, step_ms=10)
+        assert device.get_gpio("B0", refresh=True) is True
+
+        # Cancels in-flight ON pulse via relay_clear_latching_pulse_pins()
+        device.zcl_relay_off(endpoint)
+        _advance_time(device, 40, step_ms=20)
+        assert device.get_gpio("B0", refresh=True) is False
+        assert device.get_gpio("C0", refresh=True) is True
+
+        # Wait for OFF pulse to complete
+        _advance_time(device, 100, step_ms=50)
+        assert device.get_gpio("C0", refresh=True) is False
+    err = drain_stderr(proc)
+    assert err.count(relay_nv_write_marker) == 0
+
+    # Session 3: verify active_pulse_count stays balanced in the same process after cancel:
+    # cancel an in-flight OFF pulse with ON, then confirm ON flushes once (1 write) when done
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(endpoint) == "0"
+        _advance_time(device, 150, step_ms=50)
+
+        device.zcl_relay_off(endpoint)
+        _advance_time(device, 30, step_ms=10)
+        assert device.get_gpio("C0", refresh=True) is True
+
+        # Cancels in-flight OFF pulse with ON in the same process
+        device.zcl_relay_on(endpoint)
+        _advance_time(device, 40, step_ms=20)
+        assert device.get_gpio("C0", refresh=True) is False
+        assert device.get_gpio("B0", refresh=True) is True
+
+        # Wait for ON pulse to complete and flush deferred NV write
+        _advance_time(device, 100, step_ms=50)
+        assert device.get_gpio("B0", refresh=True) is False
+    err = drain_stderr(proc)
+    assert err.count(relay_nv_write_marker) == 1
+
+    # Session 4: ON state persisted across reboot
+    with StubProc(device_config=cfg) as proc:
+        device = Device(proc)
+        assert device.zcl_relay_get(endpoint) == "1"

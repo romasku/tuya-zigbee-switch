@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 typedef void (*relay_callback_t)(void *param, uint8_t state);
+typedef void (*relay_idle_callback_t)(void);
 
 typedef struct {
     hal_gpio_pin_t   pin;            // ON pin
@@ -45,5 +46,18 @@ void relay_off(relay_t *relay);
  * @return     none
  */
 void relay_toggle(relay_t *relay);
+
+/**
+ * @brief      Check whether any latching relay pulse, cooldown, or queued pulse is active
+ * @return     1 if busy, 0 if idle
+ */
+uint8_t relay_is_latching_busy(void);
+
+/**
+ * @brief      Register callback invoked when latching relay pulses/cooldown become idle
+ * @param      callback - Callback function (or NULL to clear)
+ * @return     none
+ */
+void relay_set_latching_idle_callback(relay_idle_callback_t callback);
 
 #endif
