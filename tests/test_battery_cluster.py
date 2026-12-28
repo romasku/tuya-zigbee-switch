@@ -8,7 +8,7 @@ from zcl_consts import (
     ZCL_CLUSTER_POWER_CFG,
 )
 
-BATTERY_REFRESH_INTERVAL_MS = 300000
+BATTERY_REFRESH_INTERVAL_MS = 3600000
 
 
 @pytest.fixture
@@ -82,10 +82,14 @@ def test_battery_at_exact_max(device: Device):
 
 
 def test_battery_refresh_timing(device: Device):
-    """Battery values update only after 60s refresh interval."""
+    """Battery values update only after 1h refresh interval."""
     device.set_battery_voltage(2800)
-    # Step just before refresh - should still be default
-    device.step_time(BATTERY_REFRESH_INTERVAL_MS - 1)
+    # Step past old 5-minute interval - should still be default
+    device.step_time(300000)
+    assert read_voltage(device) == 30  # still default
+
+    # Step just before 1h refresh - should still be default
+    device.step_time(BATTERY_REFRESH_INTERVAL_MS - 300000 - 1)
     assert read_voltage(device) == 30  # still default
 
     # Step past refresh

@@ -6,6 +6,7 @@
 
 #include "telink_size_t_hack.h"
 
+#include "device_config/config_parser.h"
 #include "hal/zigbee_ota.h"
 #include "telink_zigbee_hal.h"
 #include "version_cfg.h"
@@ -35,12 +36,17 @@ void hal_ota_cluster_setup(hal_zigbee_cluster *cluster) {
     // Attrs are managed by SDK internally
 }
 
+u16 telink_ota_query_interval(void) {
+    return (battery.pin != HAL_INVALID_PIN) ? OTA_QUERY_INTERVAL_BATTERY
+                                            : OTA_QUERY_INTERVAL;
+}
+
 void ota_process_msg_callback(u8 evt, u8 status) {
     if (evt == OTA_EVT_COMPLETE) {
         if (status == ZCL_STA_SUCCESS) {
             ota_mcuReboot();
         } else {
-            ota_queryStart(OTA_PERIODIC_QUERY_INTERVAL);
+            ota_queryStart(telink_ota_query_interval());
         }
     }
 }

@@ -72,9 +72,37 @@ static uint32_t on_command_callback(sl_service_opcode_t opcode,
     return status;
 }
 
+static bool should_trigger_zcl_activity(const sl_zigbee_af_cluster_command_t *cmd) {
+    if (cmd == NULL) {
+        return false;
+    }
+
+    // Passive global Default Response (0x0B) should not re-arm fast polling
+    if (!cmd->clusterSpecific &&
+        cmd->commandId == ZCL_DEFAULT_RESPONSE_COMMAND_ID) {
+        return false;
+    }
+
+    // Passive OTA Query Next Image Response with NO_IMAGE_AVAILABLE (0x98)
+    // should not re-arm fast polling
+    if (cmd->clusterSpecific &&
+        cmd->apsFrame != NULL &&
+        cmd->apsFrame->clusterId == ZCL_OTA_BOOTLOAD_CLUSTER_ID &&
+        cmd->direction == ZCL_DIRECTION_SERVER_TO_CLIENT &&
+        cmd->commandId == ZCL_QUERY_NEXT_IMAGE_RESPONSE_COMMAND_ID &&
+        cmd->buffer != NULL &&
+        cmd->bufLen > cmd->payloadStartIndex &&
+        cmd->buffer[cmd->payloadStartIndex] == SL_ZIGBEE_ZCL_STATUS_NO_IMAGE_AVAILABLE) {
+        return false;
+    }
+
+    return true;
+}
+
 bool sl_zigbee_af_pre_command_received_cb(sl_zigbee_af_cluster_command_t *cmd) {
-    (void)cmd;
-    notify_zcl_activity();
+    if (should_trigger_zcl_activity(cmd)) {
+        notify_zcl_activity();
+    }
     return false;
 }
 
