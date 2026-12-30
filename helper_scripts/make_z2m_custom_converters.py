@@ -42,6 +42,7 @@ if __name__ == "__main__":
         switch_cnt = 0
         cover_switch_cnt = 0
         cover_cnt = 0
+        dimmer_key_cnt = 0
         indicators_cnt = 0
         has_dedicated_net_led = False
         has_battery_cluster = False
@@ -60,6 +61,8 @@ if __name__ == "__main__":
                 cover_switch_cnt += 1
             if peripheral[0] == "C":
                 cover_cnt += 1
+            if peripheral[0] == "K":
+                dimmer_key_cnt += 1
             if peripheral[0] == "I":
                 indicators_cnt += 1
             if peripheral[0] == "L":
@@ -109,6 +112,11 @@ if __name__ == "__main__":
         else:
             cover_names = [f"cover_{index}" for index in range(cover_cnt)]
 
+        if dimmer_key_cnt == 1:
+            dimmer_key_names = ["dimmer_key"]
+        else:
+            dimmer_key_names = [f"dimmer_key_{index}" for index in range(dimmer_key_cnt)]
+
         devices.append(
             {
                 "zb_models": [zb_model] + (device.get("old_zb_models") or []),
@@ -119,6 +127,7 @@ if __name__ == "__main__":
                 "relayIndicatorNames": relay_names[:indicators_cnt],
                 "coverSwitchNames": cover_switch_names,
                 "coverNames": cover_names,
+                "dimmerKeyNames": dimmer_key_names,
                 "has_dedicated_net_led": has_dedicated_net_led,
                 "has_battery_cluster": has_battery_cluster,
             }

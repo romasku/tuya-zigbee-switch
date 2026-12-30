@@ -41,6 +41,9 @@ typedef hal_zigbee_cmd_result_t (*hal_zigbee_cmd_callback_t)(
     uint8_t endpoint, uint16_t cluster_id, uint8_t command_id,
     void *cmd_payload, uint16_t cmd_payload_len);
 
+/** Maximum number of clusters across all endpoints */
+#define HAL_ZIGBEE_MAX_CLUSTERS    48
+
 /** Zigbee cluster (group of related attributes and commands) */
 typedef struct {
     uint16_t                  cluster_id;
