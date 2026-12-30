@@ -5333,12 +5333,14 @@
       ],
       "options": {
         "endpointName": {
-          "1": "switch_left",
-          "2": "switch_right",
-          "3": "relay_1",
-          "4": "relay_2",
-          "5": "relay_3",
-          "6": "relay_4"
+          "1": "switch_1",
+          "2": "switch_2",
+          "3": "switch_3",
+          "4": "switch_4",
+          "5": "relay_1",
+          "6": "relay_2",
+          "7": "relay_3",
+          "8": "relay_4"
         }
       }
     },
@@ -5411,10 +5413,10 @@
         }
       },
       "endpointId": [
-        3,
-        4,
         5,
-        6
+        6,
+        7,
+        8
       ]
     },
     {
@@ -5613,7 +5615,9 @@
       },
       "endpointId": [
         1,
-        2
+        2,
+        3,
+        4
       ]
     }
   ],

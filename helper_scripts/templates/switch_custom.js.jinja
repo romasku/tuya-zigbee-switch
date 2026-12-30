@@ -150,6 +150,28 @@ const romasku = {
             description: "Action of the dimmer key",
             entityCategory: "diagnostic",
         }),
+    dimmerKeyLongPressDuration: (name, endpointName) =>
+        numeric({
+            name,
+            endpointNames: [endpointName],
+            cluster: 0xFC02,
+            attribute: { ID: 0x0000, type: 0x21 }, // uint16
+            description: "What duration is considered to be long press",
+            valueMin: 0,
+            valueMax: 5000,
+            entityCategory: "config",
+        }),
+    dimmerKeyLevelMoveRate: (name, endpointName) =>
+        numeric({
+            name,
+            endpointNames: [endpointName],
+            cluster: 0xFC02,
+            attribute: { ID: 0x0001, type: 0x20 }, // uint8
+            description: "Level (dim) move rate in steps per ms",
+            valueMin: 1,
+            valueMax: 255,
+            entityCategory: "config",
+        }),
     relayIndicatorMode: (name, endpointName) =>
         enumLookup({
             name,
@@ -540,6 +562,8 @@ const definitions = [
             {% endfor %}
             {% for dimmerKeyName in device.dimmerKeyNames %}
             romasku.dimmerKeyPressAction("{{dimmerKeyName}}_press_action", "{{dimmerKeyName}}"),
+            romasku.dimmerKeyLongPressDuration("{{dimmerKeyName}}_long_press_duration", "{{dimmerKeyName}}"),
+            romasku.dimmerKeyLevelMoveRate("{{dimmerKeyName}}_level_move_rate", "{{dimmerKeyName}}"),
             romasku.sceneGroup("{{dimmerKeyName}}_on_scene_group", "{{dimmerKeyName}}", 0xFC02, 0x0002, "Group of the scene recalled instead of the Up action. 65535 disables scene recall."),
             romasku.sceneId("{{dimmerKeyName}}_on_scene_id", "{{dimmerKeyName}}", 0xFC02, 0x0003, "Scene recalled instead of the Up action."),
             romasku.sceneGroup("{{dimmerKeyName}}_off_scene_group", "{{dimmerKeyName}}", 0xFC02, 0x0004, "Group of the scene recalled instead of the Down action. 65535 disables scene recall."),

@@ -148,6 +148,28 @@ const romasku = {
             description: "Action of the dimmer key",
             entityCategory: "diagnostic",
         }),
+    dimmerKeyLongPressDuration: (name, endpointName) =>
+        numeric({
+            name,
+            endpointNames: [endpointName],
+            cluster: 0xFC02,
+            attribute: { ID: 0x0000, type: 0x21 }, // uint16
+            description: "What duration is considered to be long press",
+            valueMin: 0,
+            valueMax: 5000,
+            entityCategory: "config",
+        }),
+    dimmerKeyLevelMoveRate: (name, endpointName) =>
+        numeric({
+            name,
+            endpointNames: [endpointName],
+            cluster: 0xFC02,
+            attribute: { ID: 0x0001, type: 0x20 }, // uint8
+            description: "Level (dim) move rate in steps per ms",
+            valueMin: 1,
+            valueMax: 255,
+            entityCategory: "config",
+        }),
     relayIndicatorMode: (name, endpointName) =>
         enumLookup({
             name,
@@ -2228,40 +2250,59 @@ const definitions = [
         vendor: "Tuya-custom",
         description: "Custom switch (https://github.com/romasku/tuya-zigbee-switch)",
         extend: [
-            deviceEndpoints({ endpoints: {"switch_left": 1, "switch_right": 2, "relay_0": 3, "relay_1": 4, "relay_2": 5, "relay_3": 6, "dimmer_key": 7, } }),
-            romasku.deviceConfig("device_config", "switch_left"),
-            romasku.multiPressResetCount("multi_press_reset_count", "switch_left"),
-            romasku.networkIndicator("network_led", "switch_left"),
+            deviceEndpoints({ endpoints: {"switch_0": 1, "switch_1": 2, "switch_2": 3, "switch_3": 4, "relay_0": 5, "relay_1": 6, "relay_2": 7, "relay_3": 8, } }),
+            romasku.deviceConfig("device_config", "switch_0"),
+            romasku.multiPressResetCount("multi_press_reset_count", "switch_0"),
+            romasku.networkIndicator("network_led", "switch_0"),
             onOff({ endpointNames: ["relay_0", "relay_1", "relay_2", "relay_3"] }),
-            romasku.pressAction("switch_left_press_action", "switch_left"),
-            romasku.switchMode("switch_left_mode", "switch_left"),
-            romasku.switchAction("switch_left_action_mode", "switch_left"),
-            romasku.relayMode("switch_left_relay_mode", "switch_left"),
-            romasku.relayIndex("switch_left_relay_index", "switch_left", 4),
-            romasku.bindedMode("switch_left_binded_mode", "switch_left"),
-            romasku.longPressDuration("switch_left_long_press_duration", "switch_left"),
-            romasku.levelMoveRate("switch_left_level_move_rate", "switch_left"),
-            romasku.sceneGroup("switch_left_on_scene_group", "switch_left", "genOnOffSwitchCfg", 0xff06, "Group of the scene recalled instead of the ON-side action. 65535 disables scene recall."),
-            romasku.sceneId("switch_left_on_scene_id", "switch_left", "genOnOffSwitchCfg", 0xff07, "Scene recalled instead of the ON-side action."),
-            romasku.sceneGroup("switch_left_off_scene_group", "switch_left", "genOnOffSwitchCfg", 0xff08, "Group of the scene recalled instead of the OFF-side action. 65535 disables scene recall."),
-            romasku.sceneId("switch_left_off_scene_id", "switch_left", "genOnOffSwitchCfg", 0xff09, "Scene recalled instead of the OFF-side action."),
-            romasku.pressAction("switch_right_press_action", "switch_right"),
-            romasku.switchMode("switch_right_mode", "switch_right"),
-            romasku.switchAction("switch_right_action_mode", "switch_right"),
-            romasku.relayMode("switch_right_relay_mode", "switch_right"),
-            romasku.relayIndex("switch_right_relay_index", "switch_right", 4),
-            romasku.bindedMode("switch_right_binded_mode", "switch_right"),
-            romasku.longPressDuration("switch_right_long_press_duration", "switch_right"),
-            romasku.levelMoveRate("switch_right_level_move_rate", "switch_right"),
-            romasku.sceneGroup("switch_right_on_scene_group", "switch_right", "genOnOffSwitchCfg", 0xff06, "Group of the scene recalled instead of the ON-side action. 65535 disables scene recall."),
-            romasku.sceneId("switch_right_on_scene_id", "switch_right", "genOnOffSwitchCfg", 0xff07, "Scene recalled instead of the ON-side action."),
-            romasku.sceneGroup("switch_right_off_scene_group", "switch_right", "genOnOffSwitchCfg", 0xff08, "Group of the scene recalled instead of the OFF-side action. 65535 disables scene recall."),
-            romasku.sceneId("switch_right_off_scene_id", "switch_right", "genOnOffSwitchCfg", 0xff09, "Scene recalled instead of the OFF-side action."),
-            romasku.dimmerKeyPressAction("dimmer_key_press_action", "dimmer_key"),
-            romasku.sceneGroup("dimmer_key_on_scene_group", "dimmer_key", 0xFC02, 0x0002, "Group of the scene recalled instead of the Up action. 65535 disables scene recall."),
-            romasku.sceneId("dimmer_key_on_scene_id", "dimmer_key", 0xFC02, 0x0003, "Scene recalled instead of the Up action."),
-            romasku.sceneGroup("dimmer_key_off_scene_group", "dimmer_key", 0xFC02, 0x0004, "Group of the scene recalled instead of the Down action. 65535 disables scene recall."),
-            romasku.sceneId("dimmer_key_off_scene_id", "dimmer_key", 0xFC02, 0x0005, "Scene recalled instead of the Down action."),
+            romasku.pressAction("switch_0_press_action", "switch_0"),
+            romasku.switchMode("switch_0_mode", "switch_0"),
+            romasku.switchAction("switch_0_action_mode", "switch_0"),
+            romasku.relayMode("switch_0_relay_mode", "switch_0"),
+            romasku.relayIndex("switch_0_relay_index", "switch_0", 4),
+            romasku.bindedMode("switch_0_binded_mode", "switch_0"),
+            romasku.longPressDuration("switch_0_long_press_duration", "switch_0"),
+            romasku.levelMoveRate("switch_0_level_move_rate", "switch_0"),
+            romasku.sceneGroup("switch_0_on_scene_group", "switch_0", "genOnOffSwitchCfg", 0xff06, "Group of the scene recalled instead of the ON-side action. 65535 disables scene recall."),
+            romasku.sceneId("switch_0_on_scene_id", "switch_0", "genOnOffSwitchCfg", 0xff07, "Scene recalled instead of the ON-side action."),
+            romasku.sceneGroup("switch_0_off_scene_group", "switch_0", "genOnOffSwitchCfg", 0xff08, "Group of the scene recalled instead of the OFF-side action. 65535 disables scene recall."),
+            romasku.sceneId("switch_0_off_scene_id", "switch_0", "genOnOffSwitchCfg", 0xff09, "Scene recalled instead of the OFF-side action."),
+            romasku.pressAction("switch_1_press_action", "switch_1"),
+            romasku.switchMode("switch_1_mode", "switch_1"),
+            romasku.switchAction("switch_1_action_mode", "switch_1"),
+            romasku.relayMode("switch_1_relay_mode", "switch_1"),
+            romasku.relayIndex("switch_1_relay_index", "switch_1", 4),
+            romasku.bindedMode("switch_1_binded_mode", "switch_1"),
+            romasku.longPressDuration("switch_1_long_press_duration", "switch_1"),
+            romasku.levelMoveRate("switch_1_level_move_rate", "switch_1"),
+            romasku.sceneGroup("switch_1_on_scene_group", "switch_1", "genOnOffSwitchCfg", 0xff06, "Group of the scene recalled instead of the ON-side action. 65535 disables scene recall."),
+            romasku.sceneId("switch_1_on_scene_id", "switch_1", "genOnOffSwitchCfg", 0xff07, "Scene recalled instead of the ON-side action."),
+            romasku.sceneGroup("switch_1_off_scene_group", "switch_1", "genOnOffSwitchCfg", 0xff08, "Group of the scene recalled instead of the OFF-side action. 65535 disables scene recall."),
+            romasku.sceneId("switch_1_off_scene_id", "switch_1", "genOnOffSwitchCfg", 0xff09, "Scene recalled instead of the OFF-side action."),
+            romasku.pressAction("switch_2_press_action", "switch_2"),
+            romasku.switchMode("switch_2_mode", "switch_2"),
+            romasku.switchAction("switch_2_action_mode", "switch_2"),
+            romasku.relayMode("switch_2_relay_mode", "switch_2"),
+            romasku.relayIndex("switch_2_relay_index", "switch_2", 4),
+            romasku.bindedMode("switch_2_binded_mode", "switch_2"),
+            romasku.longPressDuration("switch_2_long_press_duration", "switch_2"),
+            romasku.levelMoveRate("switch_2_level_move_rate", "switch_2"),
+            romasku.sceneGroup("switch_2_on_scene_group", "switch_2", "genOnOffSwitchCfg", 0xff06, "Group of the scene recalled instead of the ON-side action. 65535 disables scene recall."),
+            romasku.sceneId("switch_2_on_scene_id", "switch_2", "genOnOffSwitchCfg", 0xff07, "Scene recalled instead of the ON-side action."),
+            romasku.sceneGroup("switch_2_off_scene_group", "switch_2", "genOnOffSwitchCfg", 0xff08, "Group of the scene recalled instead of the OFF-side action. 65535 disables scene recall."),
+            romasku.sceneId("switch_2_off_scene_id", "switch_2", "genOnOffSwitchCfg", 0xff09, "Scene recalled instead of the OFF-side action."),
+            romasku.pressAction("switch_3_press_action", "switch_3"),
+            romasku.switchMode("switch_3_mode", "switch_3"),
+            romasku.switchAction("switch_3_action_mode", "switch_3"),
+            romasku.relayMode("switch_3_relay_mode", "switch_3"),
+            romasku.relayIndex("switch_3_relay_index", "switch_3", 4),
+            romasku.bindedMode("switch_3_binded_mode", "switch_3"),
+            romasku.longPressDuration("switch_3_long_press_duration", "switch_3"),
+            romasku.levelMoveRate("switch_3_level_move_rate", "switch_3"),
+            romasku.sceneGroup("switch_3_on_scene_group", "switch_3", "genOnOffSwitchCfg", 0xff06, "Group of the scene recalled instead of the ON-side action. 65535 disables scene recall."),
+            romasku.sceneId("switch_3_on_scene_id", "switch_3", "genOnOffSwitchCfg", 0xff07, "Scene recalled instead of the ON-side action."),
+            romasku.sceneGroup("switch_3_off_scene_group", "switch_3", "genOnOffSwitchCfg", 0xff08, "Group of the scene recalled instead of the OFF-side action. 65535 disables scene recall."),
+            romasku.sceneId("switch_3_off_scene_id", "switch_3", "genOnOffSwitchCfg", 0xff09, "Scene recalled instead of the OFF-side action."),
         ],
         meta: { multiEndpoint: true },
         configure: async (device, coordinatorEndpoint, logger) => {
@@ -2288,17 +2329,27 @@ const definitions = [
                 },
             ]);
             const endpoint3 = device.getEndpoint(3);
-            await reporting.onOff(endpoint3, {
-                min: 0,
-                max: constants.repInterval.MAX,
-                change: 1,
-            });
+            await reporting.bind(endpoint3, coordinatorEndpoint, ["genMultistateInput"]);
+            // switch action:
+            await endpoint3.configureReporting("genMultistateInput", [
+                {
+                    attribute: {ID: 0x0055 /* presentValue */, type: 0x21}, // uint16
+                    minimumReportInterval: 0,
+                    maximumReportInterval: constants.repInterval.MAX,
+                    reportableChange: 1,
+                },
+            ]);
             const endpoint4 = device.getEndpoint(4);
-            await reporting.onOff(endpoint4, {
-                min: 0,
-                max: constants.repInterval.MAX,
-                change: 1,
-            });
+            await reporting.bind(endpoint4, coordinatorEndpoint, ["genMultistateInput"]);
+            // switch action:
+            await endpoint4.configureReporting("genMultistateInput", [
+                {
+                    attribute: {ID: 0x0055 /* presentValue */, type: 0x21}, // uint16
+                    minimumReportInterval: 0,
+                    maximumReportInterval: constants.repInterval.MAX,
+                    reportableChange: 1,
+                },
+            ]);
             const endpoint5 = device.getEndpoint(5);
             await reporting.onOff(endpoint5, {
                 min: 0,
@@ -2311,19 +2362,21 @@ const definitions = [
                 max: constants.repInterval.MAX,
                 change: 1,
             });
+            const endpoint7 = device.getEndpoint(7);
+            await reporting.onOff(endpoint7, {
+                min: 0,
+                max: constants.repInterval.MAX,
+                change: 1,
+            });
+            const endpoint8 = device.getEndpoint(8);
+            await reporting.onOff(endpoint8, {
+                min: 0,
+                max: constants.repInterval.MAX,
+                change: 1,
+            });
 
 
 
-            const dimmerKey1 = device.getEndpoint(7);
-            await reporting.bind(dimmerKey1, coordinatorEndpoint, ["genMultistateInput"]);
-            await dimmerKey1.configureReporting("genMultistateInput", [
-                {
-                    attribute: {ID: 0x0055 /* presentValue */, type: 0x21}, // uint16
-                    minimumReportInterval: 0,
-                    maximumReportInterval: constants.repInterval.MAX,
-                    reportableChange: 1,
-                },
-            ]);
         },
         ota: ota.zigbeeOTA,
     },
