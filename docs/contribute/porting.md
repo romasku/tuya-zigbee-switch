@@ -89,15 +89,17 @@ The pinout is stored in the **device config string**.
 |--------:|---------------|-------------------------------------------------------------------------------------------------------------------|
 | **`B`** | Reset button  | • Puts device in pairing                                                                                          |
 | **`L`** | Network led   | • Blinks while pairing <br> • Is the backlight sometimes                                                          |
-| **`S`** | Switch        | • User input <br> • Tactile/touch button or external switch <br> • Spam to put in pairing mode                    |
+| **`S`** | Switch        | • User input <br> • Tactile/touch button or external switch <br> • Spam to put in pairing mode |
 | **`R`** | Relay / Triac | • Output <br> • Non-latching: `RC1` - 1 pin: on when high <br> • Latching: `RC2C3` - 2 pins: pulse on, pulse off  |
 | **`X`** | Cover Switch  | • User input for cover control <br> • Format: `XA2B3u` - 2 pins + pull resistor: open button, close button        |
 | **`K`** | Dimmer Key    | • Two-button dimmer control <br> • Format: `KA2B3u` - up pin, down pin, and shared pull resistor <br> • Short press sends On/Off; long press starts level movement and release stops it |
 | **`C`** | Cover         | • Motor control for curtains/blinds/shades <br> • Format: `CA2B3` - 2 pins: open relay, close relay               |
 | **`I`** | Indicator LED | • 1 per relay, follows state <br> • Briefly flashes on button press (binding confirmation) <br> • Blinks while pairing if there is no network led |
 
-For buttons (`B`), switches (`S`), cover switches (`X`), and dimmer keys (`K`), the final character chooses the internal pull-up/down resistor:
-⤷ **`u`: up 10K**, `U`: up 1M, `d`: down 100K, `f`: float (external resistor)  
+For buttons (`B`), switches (`S`), cover switches (`X`), and dimmer keys (`K`), the character after the pins chooses the internal pull-up/down resistor:
+⤷ **`u`: up 10K**, `U`: up 1M, `d`: down 100K, `f`: float (external resistor)
+
+A switch or dimmer key can recall a scene instead of its ON-side or OFF-side binding action. Set the group and scene attributes on that endpoint. Group `65535` leaves the normal On, Off, or Toggle command in place. This works in toggle and momentary modes.  
 
 Usually, pressing the button bridges the GPIO pin to Ground (active low).  
 ⤷ So we need a pull-up resistor `u`: to hold it at VCC (high) while not-pressed.

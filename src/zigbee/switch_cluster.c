@@ -90,6 +90,7 @@ void switch_cluster_add_to_endpoint(zigbee_switch_cluster *cluster,
                                     hal_zigbee_endpoint *endpoint) {
     switch_cluster_by_endpoint[endpoint->endpoint] = cluster;
     cluster->endpoint = endpoint->endpoint;
+    zigbee_scene_recall_set_defaults(&cluster->recall);
     switch_cluster_load_attrs_from_nv(cluster);
 
     cluster->button->on_press =
@@ -117,17 +118,31 @@ void switch_cluster_add_to_endpoint(zigbee_switch_cluster *cluster,
                ZCL_DATA_TYPE_UINT8, ATTR_WRITABLE, cluster->level_move_rate);
     SETUP_ATTR(7, ZCL_ATTR_ONOFF_CONFIGURATION_SWITCH_BINDING_MODE,
                ZCL_DATA_TYPE_ENUM8, ATTR_WRITABLE, cluster->binded_mode);
+    SETUP_ATTR(8, ZCL_ATTR_ONOFF_CONFIGURATION_ON_SCENE_GROUP,
+               ZCL_DATA_TYPE_UINT16, ATTR_WRITABLE, cluster->recall.on_group);
+    SETUP_ATTR(9, ZCL_ATTR_ONOFF_CONFIGURATION_ON_SCENE_ID,
+               ZCL_DATA_TYPE_UINT8, ATTR_WRITABLE, cluster->recall.on_scene);
+    SETUP_ATTR(10, ZCL_ATTR_ONOFF_CONFIGURATION_OFF_SCENE_GROUP,
+               ZCL_DATA_TYPE_UINT16, ATTR_WRITABLE, cluster->recall.off_group);
+    SETUP_ATTR(11, ZCL_ATTR_ONOFF_CONFIGURATION_OFF_SCENE_ID,
+               ZCL_DATA_TYPE_UINT8, ATTR_WRITABLE, cluster->recall.off_scene);
 
     // Configuration
     endpoint->clusters[endpoint->cluster_count].cluster_id =
         ZCL_CLUSTER_ON_OFF_SWITCH_CONFIG;
-    endpoint->clusters[endpoint->cluster_count].attribute_count = 8;
+    endpoint->clusters[endpoint->cluster_count].attribute_count = 12;
     endpoint->clusters[endpoint->cluster_count].attributes      = cluster->attr_infos;
     endpoint->clusters[endpoint->cluster_count].is_server       = 1;
     endpoint->cluster_count++;
 
     // Output ON OFF to bind to other devices
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_ON_OFF;
+    endpoint->clusters[endpoint->cluster_count].attribute_count = 0;
+    endpoint->clusters[endpoint->cluster_count].attributes      = NULL;
+    endpoint->clusters[endpoint->cluster_count].is_server       = 0;
+    endpoint->cluster_count++;
+
+    endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_SCENES;
     endpoint->clusters[endpoint->cluster_count].attribute_count = 0;
     endpoint->clusters[endpoint->cluster_count].attributes      = NULL;
     endpoint->clusters[endpoint->cluster_count].is_server       = 0;
@@ -264,8 +279,7 @@ void switch_cluster_binding_action_on(zigbee_switch_cluster *cluster) {
         return;
     }
 
-    hal_zigbee_cmd c = build_onoff_cmd(cluster->endpoint, cmd_id);
-    hal_zigbee_send_cmd_to_bindings(&c);
+    send_binding_or_scene(cluster->endpoint, cmd_id, &cluster->recall, 1);
 }
 
 // Send OnOff command to binded device based on OFF position (position 2 in
@@ -311,8 +325,7 @@ void switch_cluster_binding_action_off(zigbee_switch_cluster *cluster) {
         return;
     }
 
-    hal_zigbee_cmd c = build_onoff_cmd(cluster->endpoint, cmd_id);
-    hal_zigbee_send_cmd_to_bindings(&c);
+    send_binding_or_scene(cluster->endpoint, cmd_id, &cluster->recall, 0);
 }
 
 void switch_cluster_level_stop(zigbee_switch_cluster *cluster) {
@@ -472,6 +485,7 @@ void switch_cluster_on_write_attr(zigbee_switch_cluster *cluster,
             cluster->button->pressed_when_high = 0;
         }
     }
+    zigbee_scene_recall_validate(&cluster->recall);
     switch_cluster_store_attrs_to_nv(cluster);
 }
 
@@ -489,6 +503,8 @@ void switch_cluster_store_attrs_to_nv(zigbee_switch_cluster *cluster) {
     hal_nvm_write(NV_ITEM_SWITCH_CLUSTER_DATA(cluster->switch_idx),
                   sizeof(zigbee_switch_cluster_config),
                   (uint8_t *)&nv_config_buffer);
+    hal_nvm_write(NV_ITEM_SWITCH_SCENE_RECALL(cluster->switch_idx),
+                  sizeof(cluster->recall), (uint8_t *)&cluster->recall);
 }
 
 void switch_cluster_load_attrs_from_nv(zigbee_switch_cluster *cluster) {
@@ -498,23 +514,32 @@ void switch_cluster_load_attrs_from_nv(zigbee_switch_cluster *cluster) {
 
     if (st != HAL_NVM_SUCCESS) {
         printf("No switch config in NV, using defaults\r\n");
-        return;
-    }
-    cluster->action      = nv_config_buffer.action;
-    cluster->mode        = nv_config_buffer.mode;
-    cluster->relay_index = nv_config_buffer.relay_index;
-    cluster->relay_mode  = nv_config_buffer.relay_mode;
-    cluster->button->long_press_duration_ms =
-        nv_config_buffer.button_long_press_duration;
-    cluster->level_move_rate = nv_config_buffer.level_move_rate;
-    cluster->binded_mode     = nv_config_buffer.binded_mode;
+    } else {
+        cluster->action      = nv_config_buffer.action;
+        cluster->mode        = nv_config_buffer.mode;
+        cluster->relay_index = nv_config_buffer.relay_index;
+        cluster->relay_mode  = nv_config_buffer.relay_mode;
+        cluster->button->long_press_duration_ms =
+            nv_config_buffer.button_long_press_duration;
+        cluster->level_move_rate = nv_config_buffer.level_move_rate;
+        cluster->binded_mode     = nv_config_buffer.binded_mode;
 
-    // Validate relay_index to prevent out-of-bounds access
-    if (relay_clusters_cnt == 0) {
-        cluster->relay_index = 0;
-    } else if (cluster->relay_index < 1 || cluster->relay_index > relay_clusters_cnt) {
-        printf("Invalid relay_index %d in NV, resetting to default\r\n",
-               cluster->relay_index);
-        cluster->relay_index = cluster->switch_idx + 1;
+        // Validate relay_index to prevent out-of-bounds access
+        if (relay_clusters_cnt == 0) {
+            cluster->relay_index = 0;
+        } else if (cluster->relay_index < 1 ||
+                   cluster->relay_index > relay_clusters_cnt) {
+            printf("Invalid relay_index %d in NV, resetting to default\r\n",
+                   cluster->relay_index);
+            cluster->relay_index = cluster->switch_idx + 1;
+        }
+    }
+
+    st = hal_nvm_read(NV_ITEM_SWITCH_SCENE_RECALL(cluster->switch_idx),
+                      sizeof(cluster->recall), (uint8_t *)&cluster->recall);
+    if (st == HAL_NVM_SUCCESS) {
+        zigbee_scene_recall_validate(&cluster->recall);
+    } else {
+        zigbee_scene_recall_set_defaults(&cluster->recall);
     }
 }

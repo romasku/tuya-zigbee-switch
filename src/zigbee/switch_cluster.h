@@ -4,6 +4,7 @@
 #include "base_components/button.h"
 #include "base_components/led.h"
 #include "hal/zigbee.h"
+#include "zigbee_commands.h"
 #include <stdint.h>
 
 typedef struct {
@@ -17,20 +18,21 @@ typedef struct {
 } zigbee_switch_cluster_config;
 
 typedef struct {
-    uint8_t              switch_idx;
-    uint8_t              endpoint;
-    uint8_t              mode;
-    uint8_t              action;
-    uint8_t              relay_mode;
-    uint8_t              relay_index;
-    uint8_t              binded_mode;
-    button_t *           button;
-    hal_zigbee_attribute attr_infos[8];
-    uint16_t             multistate_state;
-    hal_zigbee_attribute multistate_attr_infos[4];
-    uint8_t              level_move_rate;
-    uint8_t              level_move_direction;
-    led_t *              indicator_led;
+    uint8_t               switch_idx;
+    uint8_t               endpoint;
+    uint8_t               mode;
+    uint8_t               action;
+    uint8_t               relay_mode;
+    uint8_t               relay_index;
+    uint8_t               binded_mode;
+    zigbee_onoff_recall_t recall;
+    button_t *            button;
+    hal_zigbee_attribute  attr_infos[12];
+    uint16_t              multistate_state;
+    hal_zigbee_attribute  multistate_attr_infos[4];
+    uint8_t               level_move_rate;
+    uint8_t               level_move_direction;
+    led_t *               indicator_led;
 } zigbee_switch_cluster;
 
 void switch_cluster_add_to_endpoint(zigbee_switch_cluster *cluster,

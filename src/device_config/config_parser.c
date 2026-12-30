@@ -66,7 +66,7 @@ uint8_t cover_clusters_cnt = 0;
 zigbee_dimmer_key_cluster dimmer_key_clusters[2];
 uint8_t dimmer_key_clusters_cnt = 0;
 
-hal_zigbee_cluster  clusters[32];
+hal_zigbee_cluster  clusters[HAL_ZIGBEE_MAX_CLUSTERS];
 hal_zigbee_endpoint endpoints[10];
 
 uint16_t relay_pulse_ms = 100;
@@ -81,6 +81,28 @@ battery_t battery = {
 uint32_t parse_int(const char *s);
 char *seek_until(char *cursor, char needle);
 char *extract_next_entry(char **cursor);
+
+static void check_cluster_capacity(void) {
+    // Endpoint 1 always carries Basic and OTA. Each switch and dimmer key
+    // also registers a Scenes client so a scene can be assigned later.
+    uint16_t cluster_count = 2;
+
+    if (battery.pin != HAL_INVALID_PIN) {
+        cluster_count++;
+    }
+#ifdef END_DEVICE
+    cluster_count++;
+#endif
+    cluster_count += switch_clusters_cnt * 5;
+    cluster_count += relay_clusters_cnt * 3;
+    cluster_count += cover_switch_clusters_cnt * 3;
+    cluster_count += cover_clusters_cnt;
+    cluster_count += dimmer_key_clusters_cnt * 5;
+    if (cluster_count > HAL_ZIGBEE_MAX_CLUSTERS) {
+        printf("Too many Zigbee clusters\r\n");
+        reset_all();
+    }
+}
 
 void on_reset_clicked(void *_) {
     hal_factory_reset();
@@ -353,6 +375,8 @@ void parse_config() {
     // join the network!
     if (total_endpoints == 0)
         total_endpoints = 1;
+
+    check_cluster_capacity();
 
     for (int index = 0; index < total_endpoints; index++) {
         endpoints[index].endpoint   = index + 1;

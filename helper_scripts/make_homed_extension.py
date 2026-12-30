@@ -143,7 +143,7 @@ if __name__ == "__main__":
             switch_endpoints = list(range(1, 1 + switch_cnt))
             data[zb_manufacturer].append({
                 "modelNames": model_names,
-                "exposes": ["pressAction", "switchMode", "switchAction", "relayMode", "relayIndex", "bindedMode", "longPressDuration", "levelMoveRate"],
+                "exposes": ["pressAction", "switchMode", "switchAction", "relayMode", "relayIndex", "bindedMode", "longPressDuration", "levelMoveRate", "onSceneGroup", "onSceneId", "offSceneGroup", "offSceneId"],
                 "options": {
                     "customAttributes": {
                         "switchAction": {"type": "enum", "clusterId": 0x0007, "attributeId": 0x0010, "dataType": 0x30, "action": True},
@@ -153,6 +153,10 @@ if __name__ == "__main__":
                         "longPressDuration": {"type": "value", "clusterId": 0x0007, "attributeId": 0xff03, "dataType": 0x21, "action": True},
                         "levelMoveRate": {"type": "value", "clusterId": 0x0007, "attributeId": 0xff04, "dataType": 0x20, "action": True},
                         "bindedMode": {"type": "enum", "clusterId": 0x0007, "attributeId": 0xff05, "dataType": 0x30, "action": True},
+                        "onSceneGroup": {"type": "value", "clusterId": 0x0007, "attributeId": 0xff06, "dataType": 0x21, "action": True},
+                        "onSceneId": {"type": "value", "clusterId": 0x0007, "attributeId": 0xff07, "dataType": 0x20, "action": True},
+                        "offSceneGroup": {"type": "value", "clusterId": 0x0007, "attributeId": 0xff08, "dataType": 0x21, "action": True},
+                        "offSceneId": {"type": "value", "clusterId": 0x0007, "attributeId": 0xff09, "dataType": 0x20, "action": True},
                         "pressAction": {"type": "enum", "clusterId": 0x0012, "attributeId": 0x0055, "dataType": 0x21, "binding": True,
                                         "reporting": {"minInterval": 0, "maxInterval": 255, "valueChange": 1}}
                     },
@@ -163,6 +167,10 @@ if __name__ == "__main__":
                     "longPressDuration": {"type": "number", "min": 0, "max": 5000},
                     "levelMoveRate": {"type": "number", "min": 1, "max": 255},
                     "bindedMode": {"type": "select", "enum": {"1": "press_start", "2": "long_press", "3": "short_press"}},
+                    "onSceneGroup": {"type": "number", "min": 0, "max": 65535},
+                    "onSceneId": {"type": "number", "min": 0, "max": 255},
+                    "offSceneGroup": {"type": "number", "min": 0, "max": 65535},
+                    "offSceneId": {"type": "number", "min": 0, "max": 255},
                     "pressAction": {"enum": ["released", "press", "long_press", "position_on", "position_off"]}
                 },
                 "endpointId": switch_endpoints

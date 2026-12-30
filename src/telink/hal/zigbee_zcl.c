@@ -3,6 +3,7 @@
 #include "zb_api.h"
 #include "zcl_cover_switch_config.h"
 #include "zcl_dimmer_key_config.h"
+#include "zcl_scenes_client.h"
 #include "zcl_include.h"
 #include "zcl_multistate_input.h"
 #include "zcl_window_covering_custom.h"
@@ -15,6 +16,10 @@
 #include "telink_zigbee_hal.h"
 #include "zigbee/battery_cluster.h"
 #include "zigbee/consts.h"
+
+#if ZCL_CLUSTER_NUM_MAX < HAL_ZIGBEE_MAX_CLUSTERS
+#error "ZCL_CLUSTER_NUM_MAX is smaller than HAL_ZIGBEE_MAX_CLUSTERS"
+#endif
 
 // Storage for Telink endpoint configuration
 static af_simple_descriptor_t endpoint_descriptors[MAX_ENDPOINTS];
@@ -63,6 +68,9 @@ static cluster_registerFunc_t get_register_func_by_cluster_id(u16 cluster_id) {
     }
     if (cluster_id == ZCL_CLUSTER_DIMMER_KEY_CONFIG) {
         return zcl_dimmer_key_config_register;
+    }
+    if (cluster_id == ZCL_CLUSTER_GEN_SCENES) {
+        return zcl_scenes_client_register;
     }
     if (cluster_id == ZCL_CLUSTER_GEN_POLL_CONTROL) {
         return zcl_pollCtrl_register;

@@ -13,6 +13,7 @@
 #define ZCL_CLUSTER_MULTISTATE_INPUT_BASIC    0x0012
 #define ZCL_CLUSTER_LEVEL_CONTROL             0x0008
 #define ZCL_CLUSTER_GROUPS                    0x0004
+#define ZCL_CLUSTER_SCENES                    0x0005
 #define ZCL_CLUSTER_OTA_BOOTLOAD              0x0019
 #define ZCL_CLUSTER_WINDOW_COVERING           0x0102
 #define ZCL_CLUSTER_COVER_SWITCH_CONFIG       0xFC01
@@ -75,6 +76,10 @@
 #define ZCL_ATTR_ONOFF_CONFIGURATION_SWITCH_LONG_PRESS_DUR     0xff03
 #define ZCL_ATTR_ONOFF_CONFIGURATION_SWITCH_LEVEL_MOVE_RATE    0xff04
 #define ZCL_ATTR_ONOFF_CONFIGURATION_SWITCH_BINDING_MODE       0xff05
+#define ZCL_ATTR_ONOFF_CONFIGURATION_ON_SCENE_GROUP            0xff06
+#define ZCL_ATTR_ONOFF_CONFIGURATION_ON_SCENE_ID               0xff07
+#define ZCL_ATTR_ONOFF_CONFIGURATION_OFF_SCENE_GROUP           0xff08
+#define ZCL_ATTR_ONOFF_CONFIGURATION_OFF_SCENE_ID              0xff09
 
 
 // Multistate cluster
@@ -110,6 +115,10 @@
 // Dimmer Key Configuration cluster (manufacturer-specific)
 #define ZCL_ATTR_DIMMER_KEY_CONFIG_LONG_PRESS_DUR                    0x0000
 #define ZCL_ATTR_DIMMER_KEY_CONFIG_LEVEL_MOVE_RATE                   0x0001
+#define ZCL_ATTR_DIMMER_KEY_CONFIG_ON_SCENE_GROUP                    0x0002
+#define ZCL_ATTR_DIMMER_KEY_CONFIG_ON_SCENE_ID                       0x0003
+#define ZCL_ATTR_DIMMER_KEY_CONFIG_OFF_SCENE_GROUP                   0x0004
+#define ZCL_ATTR_DIMMER_KEY_CONFIG_OFF_SCENE_ID                      0x0005
 
 // Poll Control cluster
 #define ZCL_CLUSTER_POLL_CONTROL                                     0x0020
@@ -211,6 +220,10 @@
 #define ZCL_CMD_LEVEL_MOVE_WITH_ON_OFF             0x05
 #define ZCL_CMD_LEVEL_STEP_WITH_ON_OFF             0x06
 #define ZCL_CMD_LEVEL_STOP_WITH_ON_OFF             0x07
+
+// Scenes Cluster
+
+#define ZCL_CMD_SCENES_RECALL_SCENE    0x05
 
 // WindowCovering Cluster
 

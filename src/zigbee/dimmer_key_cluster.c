@@ -35,6 +35,8 @@ static void dimmer_key_cluster_store_attrs_to_nv(zigbee_dimmer_key_cluster *clus
     hal_nvm_write(NV_ITEM_DIMMER_KEY_CONFIG(cluster->dimmer_key_idx),
                   sizeof(zigbee_dimmer_key_cluster_config),
                   (uint8_t *)&nv_config_buffer);
+    hal_nvm_write(NV_ITEM_DIMMER_SCENE_RECALL(cluster->dimmer_key_idx),
+                  sizeof(cluster->recall), (uint8_t *)&cluster->recall);
 }
 
 static void dimmer_key_cluster_load_attrs_from_nv(zigbee_dimmer_key_cluster *cluster) {
@@ -45,12 +47,21 @@ static void dimmer_key_cluster_load_attrs_from_nv(zigbee_dimmer_key_cluster *clu
 
     if (st != HAL_NVM_SUCCESS) {
         printf("No dimmer key config in NV, using defaults\r\n");
-        return;
+    } else {
+        cluster->up_button->long_press_duration_ms =
+            nv_config_buffer.button_long_press_duration;
+        cluster->down_button->long_press_duration_ms =
+            nv_config_buffer.button_long_press_duration;
+        cluster->level_move_rate = nv_config_buffer.level_move_rate;
     }
 
-    cluster->up_button->long_press_duration_ms   = nv_config_buffer.button_long_press_duration;
-    cluster->down_button->long_press_duration_ms = nv_config_buffer.button_long_press_duration;
-    cluster->level_move_rate = nv_config_buffer.level_move_rate;
+    st = hal_nvm_read(NV_ITEM_DIMMER_SCENE_RECALL(cluster->dimmer_key_idx),
+                      sizeof(cluster->recall), (uint8_t *)&cluster->recall);
+    if (st == HAL_NVM_SUCCESS) {
+        zigbee_scene_recall_validate(&cluster->recall);
+    } else {
+        zigbee_scene_recall_set_defaults(&cluster->recall);
+    }
 }
 
 // ============================================================================
@@ -64,6 +75,7 @@ static void dimmer_key_cluster_on_write_attr(zigbee_dimmer_key_cluster *cluster,
         cluster->down_button->long_press_duration_ms =
             cluster->up_button->long_press_duration_ms;
     }
+    zigbee_scene_recall_validate(&cluster->recall);
     dimmer_key_cluster_store_attrs_to_nv(cluster);
 }
 
@@ -77,12 +89,9 @@ void dimmer_key_cluster_callback_attr_write_trampoline(uint8_t endpoint,
 // Zigbee Command Helpers
 // ============================================================================
 
-static void send_onoff(zigbee_dimmer_key_cluster *cluster, uint8_t cmd_id) {
-    if (hal_zigbee_get_network_status() != HAL_ZIGBEE_NETWORK_JOINED) {
-        return;
-    }
-    hal_zigbee_cmd c = build_onoff_cmd(cluster->endpoint, cmd_id);
-    hal_zigbee_send_cmd_to_bindings(&c);
+static void send_onoff(zigbee_dimmer_key_cluster *cluster, uint8_t cmd_id,
+                       uint8_t on_side) {
+    send_binding_or_scene(cluster->endpoint, cmd_id, &cluster->recall, on_side);
 }
 
 static void send_level_move(zigbee_dimmer_key_cluster *cluster, uint8_t direction) {
@@ -128,7 +137,7 @@ static void dimmer_key_cluster_on_up_release(zigbee_dimmer_key_cluster *cluster)
     if (cluster->up_long_press_active) {
         send_level_stop(cluster);
     } else {
-        send_onoff(cluster, ZCL_CMD_ONOFF_ON);
+        send_onoff(cluster, ZCL_CMD_ONOFF_ON, 1);
     }
     cluster->up_long_press_active = 0;
     update_present_value(cluster, MULTISTATE_RELEASED);
@@ -148,7 +157,7 @@ static void dimmer_key_cluster_on_down_release(zigbee_dimmer_key_cluster *cluste
     if (cluster->down_long_press_active) {
         send_level_stop(cluster);
     } else {
-        send_onoff(cluster, ZCL_CMD_ONOFF_OFF);
+        send_onoff(cluster, ZCL_CMD_ONOFF_OFF, 0);
     }
     cluster->down_long_press_active = 0;
     update_present_value(cluster, MULTISTATE_RELEASED);
@@ -164,6 +173,7 @@ void dimmer_key_cluster_add_to_endpoint(zigbee_dimmer_key_cluster *cluster,
     cluster->endpoint        = endpoint->endpoint;
     cluster->level_move_rate = 50;
     cluster->present_value   = MULTISTATE_RELEASED;
+    zigbee_scene_recall_set_defaults(&cluster->recall);
 
     dimmer_key_cluster_load_attrs_from_nv(cluster);
 
@@ -192,15 +202,37 @@ void dimmer_key_cluster_add_to_endpoint(zigbee_dimmer_key_cluster *cluster,
                          ZCL_ATTR_DIMMER_KEY_CONFIG_LEVEL_MOVE_RATE,
                          ZCL_DATA_TYPE_UINT8, ATTR_WRITABLE,
                          cluster->level_move_rate);
+    SETUP_ATTR_FOR_TABLE(cluster->config_attr_infos, 2,
+                         ZCL_ATTR_DIMMER_KEY_CONFIG_ON_SCENE_GROUP,
+                         ZCL_DATA_TYPE_UINT16, ATTR_WRITABLE,
+                         cluster->recall.on_group);
+    SETUP_ATTR_FOR_TABLE(cluster->config_attr_infos, 3,
+                         ZCL_ATTR_DIMMER_KEY_CONFIG_ON_SCENE_ID,
+                         ZCL_DATA_TYPE_UINT8, ATTR_WRITABLE,
+                         cluster->recall.on_scene);
+    SETUP_ATTR_FOR_TABLE(cluster->config_attr_infos, 4,
+                         ZCL_ATTR_DIMMER_KEY_CONFIG_OFF_SCENE_GROUP,
+                         ZCL_DATA_TYPE_UINT16, ATTR_WRITABLE,
+                         cluster->recall.off_group);
+    SETUP_ATTR_FOR_TABLE(cluster->config_attr_infos, 5,
+                         ZCL_ATTR_DIMMER_KEY_CONFIG_OFF_SCENE_ID,
+                         ZCL_DATA_TYPE_UINT8, ATTR_WRITABLE,
+                         cluster->recall.off_scene);
 
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_DIMMER_KEY_CONFIG;
-    endpoint->clusters[endpoint->cluster_count].attribute_count = 2;
+    endpoint->clusters[endpoint->cluster_count].attribute_count = 6;
     endpoint->clusters[endpoint->cluster_count].attributes      = cluster->config_attr_infos;
     endpoint->clusters[endpoint->cluster_count].is_server       = 1;
     endpoint->cluster_count++;
 
     // OnOff client — for binding to lights
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_ON_OFF;
+    endpoint->clusters[endpoint->cluster_count].attribute_count = 0;
+    endpoint->clusters[endpoint->cluster_count].attributes      = NULL;
+    endpoint->clusters[endpoint->cluster_count].is_server       = 0;
+    endpoint->cluster_count++;
+
+    endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_SCENES;
     endpoint->clusters[endpoint->cluster_count].attribute_count = 0;
     endpoint->clusters[endpoint->cluster_count].attributes      = NULL;
     endpoint->clusters[endpoint->cluster_count].is_server       = 0;

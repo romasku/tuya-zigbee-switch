@@ -92,6 +92,34 @@ class CustomOnOffConfigurationCluster(CustomCluster, OnOffConfiguration):
             is_manufacturer_specific=False,
         )
 
+        on_scene_group = ZCLAttributeDef(
+            id=0xff06,
+            type=t.uint16_t,
+            access="rw",
+            is_manufacturer_specific=False,
+        )
+
+        on_scene_id = ZCLAttributeDef(
+            id=0xff07,
+            type=t.uint8_t,
+            access="rw",
+            is_manufacturer_specific=False,
+        )
+
+        off_scene_group = ZCLAttributeDef(
+            id=0xff08,
+            type=t.uint16_t,
+            access="rw",
+            is_manufacturer_specific=False,
+        )
+
+        off_scene_id = ZCLAttributeDef(
+            id=0xff09,
+            type=t.uint8_t,
+            access="rw",
+            is_manufacturer_specific=False,
+        )
+
 
 class CustomMultistateInputCluster(CustomCluster, MultistateInput):
 
@@ -383,6 +411,46 @@ for config in CONFIGS:
                 translation_key="level_move_rate_"+str(endpoint_id),
                 fallback_name="Level move rate "+str(endpoint_id),
                 min_value=1,
+                max_value=255,
+                step=1,
+                endpoint_id=endpoint_id,
+            )
+            .number(
+                CustomOnOffConfigurationCluster.AttributeDefs.on_scene_group.name,
+                CustomOnOffConfigurationCluster.cluster_id,
+                translation_key="on_scene_group_"+str(endpoint_id),
+                fallback_name="On scene group "+str(endpoint_id),
+                min_value=0,
+                max_value=65535,
+                step=1,
+                endpoint_id=endpoint_id,
+            )
+            .number(
+                CustomOnOffConfigurationCluster.AttributeDefs.on_scene_id.name,
+                CustomOnOffConfigurationCluster.cluster_id,
+                translation_key="on_scene_id_"+str(endpoint_id),
+                fallback_name="On scene id "+str(endpoint_id),
+                min_value=0,
+                max_value=255,
+                step=1,
+                endpoint_id=endpoint_id,
+            )
+            .number(
+                CustomOnOffConfigurationCluster.AttributeDefs.off_scene_group.name,
+                CustomOnOffConfigurationCluster.cluster_id,
+                translation_key="off_scene_group_"+str(endpoint_id),
+                fallback_name="Off scene group "+str(endpoint_id),
+                min_value=0,
+                max_value=65535,
+                step=1,
+                endpoint_id=endpoint_id,
+            )
+            .number(
+                CustomOnOffConfigurationCluster.AttributeDefs.off_scene_id.name,
+                CustomOnOffConfigurationCluster.cluster_id,
+                translation_key="off_scene_id_"+str(endpoint_id),
+                fallback_name="Off scene id "+str(endpoint_id),
+                min_value=0,
                 max_value=255,
                 step=1,
                 endpoint_id=endpoint_id,
